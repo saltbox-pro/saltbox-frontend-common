@@ -206,6 +206,8 @@
     "sort-descending": "Sort descending",
     "clear-sort": "Clear sort",
     "total": "Total:",
+    "expand-row": "Expand row",
+    "collapse-row": "Collapse row",
     "reset-column-widths": "Reset column widths",
     "column-settings": "Change columns",
     "column-settings-apply": "Apply",

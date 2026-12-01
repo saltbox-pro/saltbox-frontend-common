@@ -35,6 +35,7 @@ import {
 } from "../fast-table-load-error";
 import { FastTableInlineToolbar } from "../fast-table-toolbar/fast-table-inline-toolbar";
 import { usePublishFastTableToolbar } from "../fast-table-toolbar/use-publish-fast-table-toolbar";
+import { formatFastTableTotal } from "../fast-table-total";
 import { useColumnLayout } from "../hooks/use-column-layout";
 import { useColumnMove } from "../hooks/use-column-move";
 import { useColumnSizing } from "../hooks/use-column-sizing";
@@ -346,7 +347,8 @@ function FastTablePaginatedContent<DataType>({
     onApply: applyColumnLayout,
   });
 
-  const showTotal: PaginationProps["showTotal"] = (total) => `${tableLocale.total} ${total}`;
+  const showTotal: PaginationProps["showTotal"] = (pageTotal) =>
+    formatFastTableTotal(tableLocale.total, pageTotal);
 
   const handlePaginationChange = (page: number, pageSize: number) => {
     table.setPagination({

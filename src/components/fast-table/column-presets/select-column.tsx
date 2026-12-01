@@ -1,9 +1,11 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { Checkbox } from "antd";
 
+export const FAST_TABLE_SELECT_COLUMN_ID = "select";
+
 export function createSelectColumn<TData>(): ColumnDef<TData> {
   return {
-    id: "select",
+    id: FAST_TABLE_SELECT_COLUMN_ID,
     enableResizing: false,
     enableHiding: false,
     header: ({ table }) => (

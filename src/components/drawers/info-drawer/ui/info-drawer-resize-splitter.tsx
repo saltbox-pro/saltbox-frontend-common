@@ -52,14 +52,16 @@ export function InfoDrawerResizeSplitter({
     onCommit(nextWidth);
   };
 
-  const spacer = <Splitter.Panel key="spacer" className={styles.spacer} />;
+  const maxWidth = getDrawerMaxWidthPx();
+  const spacerMax = Math.max(maxWidth - minWidth, 0);
+  const spacer = <Splitter.Panel key="spacer" className={styles.spacer} min={0} max={spacerMax} />;
   const content = (
     <Splitter.Panel
       key="content"
       className={styles.content}
       size={width}
       min={minWidth}
-      max={getDrawerMaxWidthPx()}
+      max={maxWidth}
     >
       {children}
     </Splitter.Panel>

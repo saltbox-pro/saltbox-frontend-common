@@ -29,6 +29,8 @@ type FastTableTableRowProps<DataType> = {
   onRowClick?: FastTableRowClickHandler<DataType>;
   onRowModifierClick?: FastTableRowModifierClickHandler<DataType>;
   renderSubComponent?: (props: { row: Row<DataType> }) => ReactElement;
+  treeIndentSize?: number;
+  showInlineTreeExpander?: boolean;
 };
 
 function FastTableTableRowInner<DataType>({
@@ -44,6 +46,8 @@ function FastTableTableRowInner<DataType>({
   onRowClick,
   onRowModifierClick,
   renderSubComponent,
+  treeIndentSize = 0,
+  showInlineTreeExpander = false,
 }: FastTableTableRowProps<DataType>) {
   const mainRowRef = useRef<HTMLTableRowElement | null>(null);
   const expandedRowRef = useRef<HTMLTableRowElement | null>(null);
@@ -96,10 +100,15 @@ function FastTableTableRowInner<DataType>({
         onKeyDown={
           isClickable
             ? (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onRowClick!(toJS(row.original), event);
+                if (event.key !== "Enter" && event.key !== " ") {
+                  return;
                 }
+                const target = event.target as HTMLElement;
+                if (shouldPreventRowClick(target, event.currentTarget)) {
+                  return;
+                }
+                event.preventDefault();
+                onRowClick!(toJS(row.original), event);
               }
             : undefined
         }
@@ -108,11 +117,13 @@ function FastTableTableRowInner<DataType>({
           row,
           visibleColumnCount,
           actionLinkComponent,
+          treeIndentSize,
+          showInlineTreeExpander,
         })}
       </tr>
-      {isExpanded && (
+      {isExpanded && renderSubComponent && (
         <tr ref={expandedRowRef} className={FAST_TABLE_EXPANDED_ROW_CLASS_NAME}>
-          <td colSpan={row.getVisibleCells().length}>{renderSubComponent?.({ row })}</td>
+          <td colSpan={row.getVisibleCells().length}>{renderSubComponent({ row })}</td>
         </tr>
       )}
     </Fragment>

@@ -28,6 +28,8 @@ export type FastTableVirtualBodyProps<DataType> = {
   getRowClassName?: (row: Row<DataType>) => string | undefined;
   renderSubComponent?: (props: { row: Row<DataType> }) => ReactElement;
   actionLinkComponent?: CellActionLinkComponent;
+  treeIndentSize?: number;
+  showInlineTreeExpander?: boolean;
 };
 
 export function FastTableVirtualBody<DataType>({
@@ -45,6 +47,8 @@ export function FastTableVirtualBody<DataType>({
   getRowClassName,
   renderSubComponent,
   actionLinkComponent,
+  treeIndentSize = 0,
+  showInlineTreeExpander = false,
 }: FastTableVirtualBodyProps<DataType>): ReactNode {
   const virtualRows = rowVirtualizer.getVirtualItems();
   if (virtualRows.length === 0) return null;
@@ -101,6 +105,8 @@ export function FastTableVirtualBody<DataType>({
               onRowClick={onRowClick}
               onRowModifierClick={onRowModifierClick}
               renderSubComponent={renderSubComponent}
+              treeIndentSize={treeIndentSize}
+              showInlineTreeExpander={showInlineTreeExpander}
             />
           </Fragment>
         );

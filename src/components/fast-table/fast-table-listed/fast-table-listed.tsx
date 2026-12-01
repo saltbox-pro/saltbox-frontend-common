@@ -13,6 +13,7 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { Empty, Flex, Spin } from "antd";
+import clsx from "clsx";
 import {
   type KeyboardEvent,
   type MouseEvent,
@@ -25,6 +26,7 @@ import {
 
 import type { LoadSource } from "../../../error-handling/create-loader";
 import { TableErrorBoundary } from "../../module-error-boundary/boundaries/table-error-boundary";
+import { FAST_TABLE_EXPANDER_COLUMN_ID } from "../column-presets/expander-column";
 import { FastTableColGroup } from "../fast-table-col-group";
 import { FastTableHeader } from "../fast-table-header/fast-table-header";
 import {
@@ -34,6 +36,7 @@ import {
 } from "../fast-table-load-error";
 import { FastTableInlineToolbar } from "../fast-table-toolbar/fast-table-inline-toolbar";
 import { usePublishFastTableToolbar } from "../fast-table-toolbar/use-publish-fast-table-toolbar";
+import { FastTableTotalBar } from "../fast-table-total";
 import { useColumnLayout } from "../hooks/use-column-layout";
 import { useColumnMove } from "../hooks/use-column-move";
 import { useColumnSizing } from "../hooks/use-column-sizing";
@@ -67,7 +70,12 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   isLoading?: boolean;
   hideFooter?: boolean;
   forceExpandAll?: boolean;
+  expandResetKey?: string | number | null;
+  getSubRows?: (originalRow: DataType) => DataType[] | undefined;
+  treeIndentSize?: number;
+  showTreeExpander?: boolean;
   activeRowId?: string | null;
+  isRowActive?: (item: DataType) => boolean;
   onRowClick?: (
     item: DataType,
     event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>
@@ -93,12 +101,17 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   loader?: LoadSource;
 };
 
-function useExpanded({ forceExpandAll }: Pick<FastTableListedProps<unknown>, "forceExpandAll">) {
+const DEFAULT_TREE_INDENT_SIZE = 22;
+
+function useExpanded({
+  forceExpandAll,
+  expandResetKey,
+}: Pick<FastTableListedProps<unknown>, "forceExpandAll" | "expandResetKey">) {
   const [expanded, setExpanded] = useState<ExpandedState | undefined>(undefined);
 
   useEffect(() => {
-    setExpanded(forceExpandAll || {});
-  }, [forceExpandAll]);
+    setExpanded(forceExpandAll ? true : {});
+  }, [forceExpandAll, expandResetKey]);
 
   return {
     expanded,
@@ -122,7 +135,12 @@ function FastTableListedContent<DataType>({
   isLoading,
   hideFooter,
   forceExpandAll,
+  expandResetKey,
+  getSubRows,
+  treeIndentSize,
+  showTreeExpander,
   activeRowId,
+  isRowActive,
   onRowClick,
   isRowClickable,
   renderSubComponent,
@@ -152,7 +170,17 @@ function FastTableListedContent<DataType>({
   const tableContainerRef = useRef<HTMLDivElement>(null);
   const tableLocale = useFastTableLocale(locale);
   const fastTableTokenStyle = useFastTableTokenStyle();
-  const { onExpandedChange, expanded } = useExpanded({ forceExpandAll });
+  const isTreeMode = getSubRows != null;
+  const effectiveTreeIndentSize = treeIndentSize ?? (isTreeMode ? DEFAULT_TREE_INDENT_SIZE : 0);
+  const hasExpanderColumn = useMemo(
+    () =>
+      (columns as Array<ColumnDef<DataType, unknown>>).some(
+        (column) => column.id === FAST_TABLE_EXPANDER_COLUMN_ID
+      ),
+    [columns]
+  );
+  const effectiveShowTreeExpander = showTreeExpander ?? (isTreeMode && !hasExpanderColumn);
+  const { onExpandedChange, expanded } = useExpanded({ forceExpandAll, expandResetKey });
 
   const {
     columnSizing,
@@ -205,8 +233,9 @@ function FastTableListedContent<DataType>({
     columns: resizeColumns,
     data,
     getRowId,
+    getSubRows,
     getCoreRowModel: getCoreRowModel<DataType>(),
-    getRowCanExpand: getRowCanExpand,
+    getRowCanExpand,
     getExpandedRowModel: getExpandedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
@@ -263,14 +292,11 @@ function FastTableListedContent<DataType>({
 
   const shouldRenderVirtualRows = useVirtualScroll && !isEmpty && !isLoading && rows.length > 0;
 
-  const getRowClassNames = (row: Row<DataType>) => {
-    const classNames = [
-      row.id === activeRowId && "fast-table-row-active",
-      row.getIsSelected() && "fast-table-row-selected",
-    ].filter(Boolean);
-
-    return classNames.length > 0 ? classNames.join(" ") : undefined;
-  };
+  const getRowClassNames = (row: Row<DataType>) =>
+    clsx(
+      (row.id === activeRowId || isRowActive?.(row.original)) && "fast-table-row-active",
+      row.getIsSelected() && "fast-table-row-selected"
+    ) || undefined;
 
   const columnSettings = useMemo(
     () => ({
@@ -332,6 +358,8 @@ function FastTableListedContent<DataType>({
           onRowClick={onRowClick}
           onRowModifierClick={rowSelectionShortcuts.onRowModifierClick}
           renderSubComponent={renderSubComponent}
+          treeIndentSize={effectiveTreeIndentSize}
+          showInlineTreeExpander={effectiveShowTreeExpander}
         />
       );
     });
@@ -360,26 +388,28 @@ function FastTableListedContent<DataType>({
   };
 
   const renderTableFooter = () => {
-    return (
-      <div className="fast-table-summary">
-        <div className="fast-table-pagination">
-          {total !== undefined && (
-            <>
-              {tableLocale.total} {table.getRowCount()}
-            </>
-          )}
+    if (total === undefined) {
+      return (
+        <div className="fast-table-summary">
+          <div className="fast-table-pagination" />
         </div>
-      </div>
-    );
+      );
+    }
+
+    return <FastTableTotalBar label={tableLocale.total} total={total} />;
   };
 
   return (
     <div
-      className={`fast-table ${isEmpty ? "empty" : ""} ${isLoading ? "loading" : ""} ${
-        useVirtualScroll ? "virtual-scroll" : ""
-      } ${enableColumnSettings ? "has-column-resize" : ""} ${
-        isResizingColumn ? "is-column-resizing" : ""
-      } ${compactLoader ? "fast-table-compact-loader" : ""}`}
+      className={clsx(
+        "fast-table",
+        isEmpty && "empty",
+        isLoading && "loading",
+        useVirtualScroll && "virtual-scroll",
+        enableColumnSettings && "has-column-resize",
+        isResizingColumn && "is-column-resizing",
+        compactLoader && "fast-table-compact-loader"
+      )}
       style={fastTableTokenStyle}
     >
       {shouldRenderInlineToolbar && <FastTableInlineToolbar model={toolbarModel} />}
@@ -412,6 +442,8 @@ function FastTableListedContent<DataType>({
                 isRowClickable={isRowClickable}
                 getRowClassName={getRowClassNames}
                 renderSubComponent={renderSubComponent}
+                treeIndentSize={effectiveTreeIndentSize}
+                showInlineTreeExpander={effectiveShowTreeExpander}
               />
             )}
             {!shouldRenderVirtualRows && renderTableRows()}

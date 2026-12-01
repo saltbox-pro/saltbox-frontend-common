@@ -7,6 +7,36 @@
   flex-direction: column;
 }
 
+.fast-table-expander-spacer {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.fast-table-expander-button {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fast-table-tree-cell-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+}
+
+.fast-table-tree-cell-inner > .cell-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .fast-table-wrapper {
   flex: 1;
   overflow: auto;

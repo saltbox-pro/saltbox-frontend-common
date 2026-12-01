@@ -1,11 +1,24 @@
 import type { Cell, Row } from "@tanstack/react-table";
+import type { CSSProperties, ReactNode } from "react";
 
 import { CellActions } from "../cell-actions/cell-actions";
+import {
+  FAST_TABLE_EXPANDER_COLUMN_ID,
+  FastTableRowExpander,
+} from "../column-presets/expander-column";
+import { FAST_TABLE_SELECT_COLUMN_ID } from "../column-presets/select-column";
 import type { CellActionLinkComponent, CellMeta } from "../types";
 import { getColumnCellStyle, resolveCellTitle } from "../utils/column";
 import { getSortedColumnClassName } from "../utils/column-sort";
 
 import { FastTableCellValue } from "./fast-table-cell-value";
+
+const DEFAULT_CELL_PADDING_LEFT_PX = 12;
+
+const TREE_SERVICE_COLUMN_IDS = new Set([
+  FAST_TABLE_EXPANDER_COLUMN_ID,
+  FAST_TABLE_SELECT_COLUMN_ID,
+]);
 
 function renderFastTableCellContent<DataType>({
   row,
@@ -60,24 +73,60 @@ function getFastTableCellClassName<DataType>(
     .join(" ");
 }
 
+function wrapWithInlineTreeExpander<DataType>(row: Row<DataType>, content: ReactNode): ReactNode {
+  return (
+    <span className="fast-table-tree-cell-inner">
+      <FastTableRowExpander row={row} reserveSpace />
+      {content}
+    </span>
+  );
+}
+
+function getTreeIndentColumnIndex<DataType>(cells: Array<Cell<DataType, unknown>>): number {
+  return cells.findIndex((cell) => !TREE_SERVICE_COLUMN_IDS.has(cell.column.id));
+}
+
+function withTreeDepthPadding(
+  baseStyle: CSSProperties | undefined,
+  depthPadding: number
+): CSSProperties {
+  return {
+    ...baseStyle,
+    paddingLeft: DEFAULT_CELL_PADDING_LEFT_PX + depthPadding,
+  };
+}
+
 export function renderFastTableTableCells<DataType>({
   row,
   visibleColumnCount,
   actionLinkComponent,
+  treeIndentSize = 0,
+  showInlineTreeExpander = false,
 }: {
   row: Row<DataType>;
   visibleColumnCount: number;
   actionLinkComponent?: CellActionLinkComponent;
+  treeIndentSize?: number;
+  showInlineTreeExpander?: boolean;
 }) {
-  return row.getVisibleCells().map((cell) => {
+  const cells = row.getVisibleCells();
+  const treeIndentColumnIndex = getTreeIndentColumnIndex(cells);
+
+  return cells.map((cell, index) => {
     const meta = cell.column.columnDef.meta as CellMeta<DataType> | undefined;
+    const baseStyle = getColumnCellStyle(meta);
+    const isTreeIndentColumn = treeIndentSize > 0 && index === treeIndentColumnIndex;
+    const depthPadding = isTreeIndentColumn && row.depth > 0 ? row.depth * treeIndentSize : 0;
+    const isInlineTreeCell = showInlineTreeExpander && isTreeIndentColumn;
+    const content = renderFastTableCellContent({ row, cell, actionLinkComponent });
+
     return (
       <td
         key={cell.id}
         className={getFastTableCellClassName(cell, meta, visibleColumnCount)}
-        style={getColumnCellStyle(meta)}
+        style={depthPadding > 0 ? withTreeDepthPadding(baseStyle, depthPadding) : baseStyle}
       >
-        {renderFastTableCellContent({ row, cell, actionLinkComponent })}
+        {isInlineTreeCell ? wrapWithInlineTreeExpander(row, content) : content}
       </td>
     );
   });
