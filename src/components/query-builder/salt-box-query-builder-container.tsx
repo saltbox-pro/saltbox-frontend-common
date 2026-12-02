@@ -74,6 +74,7 @@ type SaltBoxQueryBuilderContainerProps = {
   queryBuilderContext?: Record<string, unknown>;
   onSearchButtonClick?: () => void;
   onResetButtonClick?: () => void;
+  searchLoading: boolean;
   isFilterButton?: boolean;
 };
 
@@ -271,6 +272,7 @@ const SaltBoxQueryBuilderContainerContent = observer((props: SaltBoxQueryBuilder
           {!props.hideButtons && (
             <Button
               disabled={!filterStore.isSearchEnabled}
+              loading={props.searchLoading}
               onClick={handleSearchClick}
               icon={<SearchOutlined />}
               type="primary"

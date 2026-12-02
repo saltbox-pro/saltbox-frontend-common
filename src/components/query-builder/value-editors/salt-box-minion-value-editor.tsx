@@ -1,19 +1,18 @@
 import { AntDValueEditor } from "@react-querybuilder/antd";
-import { FC, ComponentProps } from "react";
+import { FC } from "react";
 import { ValueEditorProps } from "react-querybuilder";
 
 import { FullWidthValueEditor } from "./full-width-value-editor";
 import { SaltBoxAutocompleteValueEditor } from "./salt-box-autocomplete-value-editor";
 import { SaltBoxDateTimeValueEditor } from "./salt-box-datetime-value-editor";
+import type { GetOptionsCallback } from "./salt-box-options-value-editor";
 import { useInNotInPasteHandler } from "./utils/use-in-not-in-paste-handler";
-
-type AutoCompleteProps = ComponentProps<typeof SaltBoxAutocompleteValueEditor>;
 
 const NON_TEXT_EDITOR_TYPES = new Set(["checkbox", "select", "multiselect", "radio", "switch"]);
 
 export const SaltBoxMinionValueEditor: FC<
-  ValueEditorProps & { onValueChange: AutoCompleteProps["onValueChange"] }
-> = ({ onValueChange, ...props }) => {
+  ValueEditorProps & { getOptions: GetOptionsCallback; remoteOptions?: boolean }
+> = ({ getOptions, remoteOptions = false, ...props }) => {
   const isDateTime = props?.inputType === "datetime-local";
   const isCheckbox = props.type === "checkbox" || props.fieldData?.valueEditorType === "checkbox";
   // API client maps null inputType → undefined; checkbox fields must not use autocomplete
@@ -39,7 +38,11 @@ export const SaltBoxMinionValueEditor: FC<
   const editor = isDateTime ? (
     <SaltBoxDateTimeValueEditor {...props} />
   ) : isAutocomplete ? (
-    <SaltBoxAutocompleteValueEditor onValueChange={onValueChange} {...props} />
+    <SaltBoxAutocompleteValueEditor
+      getOptions={getOptions}
+      remoteOptions={remoteOptions}
+      {...props}
+    />
   ) : (
     <AntDValueEditor {...props} extraProps={antdExtraProps} />
   );
