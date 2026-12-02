@@ -1,18 +1,11 @@
 {
   "action-button": {
-    "apply-filter": "Apply value to filters",
     "add-filter": "Add this value to filters",
     "remove-filter": "Remove this value from filters",
-    "open-link": "Open link",
-    "close": "Close"
-  },
-  "refresh-button": {
-    "refresh": "Refresh"
+    "open-link": "Open link"
   },
   "export-to-csv": {
     "title": "Export to CSV",
-    "export": "Export",
-    "cancel": "Cancel",
     "warning": "The CSV file will include {{scope}}.",
     "warning-note": "It is generated on the server at export time and may differ from what is currently shown in the table",
     "error": "Failed to export {{subject}} to CSV"
@@ -40,8 +33,6 @@
     "add-rule-title": "Add Filters Rule",
     "remove-rule-title": "Remove Filters Rule",
     "remove-group-title": "Remove Filters Group",
-    "search": "Search",
-    "reset": "Reset",
     "filter-copied": "Filter copied",
     "mode-free-text": "Free text",
     "invalid-free-text": "Fix errors in the filter query",
@@ -73,9 +64,6 @@
   },
   "filters": {
     "button-show-filters": "Filters"
-  },
-  "page-header": {
-    "back-button": "Back"
   },
   "error-boundary": {
     "actions": {
@@ -121,7 +109,6 @@
   },
   "errors": {
     "load-failed": "Failed to load data",
-    "access-denied": "Access denied",
     "refresh-failed": "Failed to refresh data, the information shown may be out of date",
     "partial-load-failed": "Some of the data failed to load, the view is incomplete",
     "page": {
@@ -143,8 +130,7 @@
       "validation-title": "Validation error",
       "generic": "An error occurred while loading the data.",
       "generic-title": "Failed to load",
-      "back-home": "Back to home",
-      "retry": "Retry"
+      "back-home": "Back to home"
     },
     "copy-debug": "Copy debug info",
     "show-details": "Show details",
@@ -161,41 +147,50 @@
     "error-check-failed": "Failed to check available masters",
     "masters-link-aria-label": "Masters"
   },
-  "sls-editor": {
-    "tab-form-editor": "Form Editor",
-    "tab-sls-editor": "SLS Editor",
-    "tab-visual-editor": "Editor",
-    "tab-json-schema": "JSON Schema",
-    "tab-ui-schema": "UI Schema",
-    "schema-parsing-error": "Schema parsing error",
-    "schema-empty": "Schema is empty",
-    "schema-empty-description": "Add fields in the schema editor",
-    "form-preview": "Form Preview",
-    "form-preview-error": "Form preview error",
-    "form-preview-error-description": "Could not render the form. Check the schema — the selected field type and widget may be incompatible.",
-    "form-valid": "Form valid",
-    "validate": "Validate",
-    "insert-pillar-title": "Insert Pillar Template",
-    "insert": "Insert",
-    "cancel": "Cancel",
-    "select-pillar-parameter": "Select pillar parameter:",
-    "select-parameter-placeholder": "Select a parameter",
-    "template-type": "Template type:",
-    "template-simple": "Simple",
-    "template-with-fallback": "With fallback",
-    "preview": "Preview:",
-    "visual-editor-unavailable": "Visual editor unavailable",
-    "schema-unsupported-constructs": "Schema contains unsupported constructs:",
-    "and-more": "and {{count}} more",
-    "in-path": "in {{path}}",
-    "form-data": "Form data:"
-  },
   "actions": {
-    "search": "Search"
+    "search": "Search",
+    "save": "Save",
+    "close": "Close",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "add": "Add",
+    "confirm": "Confirm",
+    "refresh": "Refresh",
+    "apply": "Apply",
+    "reset": "Reset",
+    "back": "Back",
+    "yes": "Yes",
+    "no": "No",
+    "export": "Export",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "sync": "Sync",
+    "download": "Download",
+    "upload": "Upload",
+    "rename": "Rename",
+    "retry": "Retry",
+    "enable": "Enable",
+    "disable": "Disable",
+    "stop": "Stop",
+    "start": "Start",
+    "run": "Run",
+    "restart": "Restart",
+    "duplicate": "Duplicate",
+    "replace": "Replace",
+    "create-file": "Create File",
+    "create-directory": "Create Directory",
+    "copy-path": "Copy path"
   },
-  "boolean-display": {
-    "true": "Yes",
-    "false": "No"
+  "fields": {
+    "created": "Created date",
+    "modified": "Modified date",
+    "master": "Master ID",
+    "author": "Author",
+    "status": "Status",
+    "minion-id": "Minion ID",
+    "collection-name": "Collection name"
   },
   "json-preview": {
     "no-data": "No data"
@@ -210,7 +205,6 @@
     "collapse-row": "Collapse row",
     "reset-column-widths": "Reset column widths",
     "column-settings": "Change columns",
-    "column-settings-apply": "Apply",
     "column-menu": "Column menu",
     "move-column-to-start": "Move to start",
     "move-column-left": "Move left",
@@ -220,12 +214,10 @@
   "file-browser": {
     "empty": "Directory is empty",
     "awaiting-disk": "Select a disk to browse the file system",
-    "retry": "Retry",
     "columns": {
       "name": "Name",
       "type": "Type",
-      "size": "Size",
-      "modified": "Modified"
+      "size": "Size"
     },
     "type": {
       "directory": "Directory",
@@ -239,19 +231,14 @@
       "name-forbidden": "The specified name is not allowed"
     },
     "actions": {
-      "download": "Download",
-      "upload": "Upload",
-      "rename": "Rename",
       "rename-title-file": "Rename file",
       "rename-title-directory": "Rename directory",
-      "delete": "Delete",
       "delete-title-file": "Delete file",
       "delete-title-directory": "Delete directory",
       "delete-confirm-file": "Do you really want to delete the file \"{{name}}\"?",
       "delete-confirm-file-warning": "This operation cannot be undone",
       "delete-confirm-directory": "Do you really want to delete the directory \"{{name}}\"?",
       "delete-confirm-directory-warning": "If the directory contains nested files and directories, they will also be deleted. This operation cannot be undone",
-      "delete-selected": "Delete",
       "delete-selected-title": "Delete selected objects",
       "delete-selected-confirm": "Do you really want to delete the selected objects?",
       "delete-selected-summary": "Total: {{total}} (directories: {{directories}}, files: {{files}})",
@@ -259,14 +246,7 @@
       "delete-selected-directories-warning": "Selected directories will be deleted with all nested files and directories. This operation cannot be undone",
       "delete-selected-partial-failure": "Failed to delete objects: {{failed}} of {{total}}",
       "select-items-hint": "Select files or directories",
-      "yes": "Yes",
-      "no": "No",
-      "cancel": "Cancel",
-      "create-directory": "Create Directory",
-      "create-file": "Create File",
-      "create": "Create",
       "go-to-root": "Go to root",
-      "copy-path": "Copy path",
       "copy-salt-path": "Copy path (salt://)",
       "directory-name-placeholder": "Directory name",
       "file-name-placeholder": "File name",
@@ -287,9 +267,6 @@
       "chunk-error": "Failed to upload chunk"
     },
     "content-modal": {
-      "save": "Save",
-      "edit": "Edit",
-      "close": "Close",
       "read-only": "Read only",
       "unsaved-changes": "Unsaved changes",
       "unsaved-title": "Unsaved changes",
@@ -370,7 +347,6 @@
     "empty": "No icons found",
     "clear": "Clear icon",
     "load-error": "Failed to load icons",
-    "retry": "Retry",
     "categories": {
       "action": "Action",
       "alert": "Alert",
@@ -412,5 +388,15 @@
       "hours": "Hours",
       "days": "Days"
     }
-  }
+  },
+  "confirm": {
+    "launch-title": "Launch confirmation",
+    "continue-question": "Are you sure you want to continue?"
+  },
+  "unsaved-changes": {
+    "title": "Unsaved changes",
+    "content": "Changes have not been saved and will be lost. Close editing?"
+  },
+  "no-data": "No data",
+  "no-changes-to-save": "No changes to save"
 }

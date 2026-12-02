@@ -1,18 +1,11 @@
 {
   "action-button": {
-    "apply-filter": "Применить значение к фильтрам",
     "add-filter": "Добавить это значение в фильтр",
     "remove-filter": "Убрать это значение из фильтра",
-    "open-link": "Открыть ссылку",
-    "close": "Закрыть"
-  },
-  "refresh-button": {
-    "refresh": "Обновить"
+    "open-link": "Открыть ссылку"
   },
   "export-to-csv": {
     "title": "Экспорт в CSV",
-    "export": "Экспорт",
-    "cancel": "Отмена",
     "warning": "CSV-файл будет содержать {{scope}}.",
     "warning-note": "Файл формируется на сервере в момент экспорта и может отличаться от того, что сейчас отображается в таблице",
     "error": "Не удалось экспортировать {{subject}} в CSV"
@@ -40,8 +33,6 @@
     "add-rule-title": "Добавить фильтр",
     "remove-rule-title": "Удалить фильтр",
     "remove-group-title": "Удалить группу фильтров",
-    "search": "Поиск",
-    "reset": "Сбросить",
     "filter-copied": "Фильтр скопирован",
     "mode-free-text": "Свободный ввод",
     "invalid-free-text": "Исправьте ошибки в запросе фильтра",
@@ -73,9 +64,6 @@
   },
   "filters": {
     "button-show-filters": "Фильтры"
-  },
-  "page-header": {
-    "back-button": "Назад"
   },
   "error-boundary": {
     "actions": {
@@ -121,7 +109,6 @@
   },
   "errors": {
     "load-failed": "Не удалось загрузить данные",
-    "access-denied": "Доступ запрещен",
     "refresh-failed": "Не удалось обновить данные, информация может быть устаревшей",
     "partial-load-failed": "Часть данных не загрузилась, показано неполное представление",
     "page": {
@@ -143,8 +130,7 @@
       "validation-title": "Ошибка валидации",
       "generic": "Произошла ошибка при загрузке данных.",
       "generic-title": "Ошибка загрузки",
-      "back-home": "На главную",
-      "retry": "Повторить"
+      "back-home": "На главную"
     },
     "copy-debug": "Скопировать детали",
     "show-details": "Показать детали",
@@ -161,41 +147,50 @@
     "error-check-failed": "Не удалось проверить доступные контроллеры",
     "masters-link-aria-label": "Контроллеры"
   },
-  "sls-editor": {
-    "tab-form-editor": "Редактор формы",
-    "tab-sls-editor": "Редактор SLS",
-    "tab-visual-editor": "Редактор",
-    "tab-json-schema": "JSON-схема",
-    "tab-ui-schema": "UI-схема",
-    "schema-parsing-error": "Ошибка парсинга схемы",
-    "schema-empty": "Схема пуста",
-    "schema-empty-description": "Добавьте поля в редакторе схемы",
-    "form-preview": "Предпросмотр формы",
-    "form-preview-error": "Ошибка отображения формы",
-    "form-preview-error-description": "Не удалось отрисовать форму. Проверьте схему — возможно, выбрана несовместимая комбинация типа поля и виджета.",
-    "form-valid": "Форма валидна",
-    "validate": "Валидировать",
-    "insert-pillar-title": "Вставить шаблон Pillar",
-    "insert": "Вставить",
-    "cancel": "Отмена",
-    "select-pillar-parameter": "Выберите параметр pillar:",
-    "select-parameter-placeholder": "Выберите параметр",
-    "template-type": "Тип шаблона:",
-    "template-simple": "Простой",
-    "template-with-fallback": "С fallback",
-    "preview": "Предпросмотр:",
-    "visual-editor-unavailable": "Визуальный редактор недоступен",
-    "schema-unsupported-constructs": "Схема содержит неподдерживаемые конструкции:",
-    "and-more": "...и ещё {{count}}",
-    "in-path": "в {{path}}",
-    "form-data": "Данные формы:"
-  },
   "actions": {
-    "search": "Поиск"
+    "search": "Поиск",
+    "save": "Сохранить",
+    "close": "Закрыть",
+    "cancel": "Отмена",
+    "delete": "Удалить",
+    "edit": "Редактировать",
+    "create": "Создать",
+    "add": "Добавить",
+    "confirm": "Подтвердить",
+    "refresh": "Обновить",
+    "apply": "Применить",
+    "reset": "Сбросить",
+    "back": "Назад",
+    "yes": "Да",
+    "no": "Нет",
+    "export": "Экспорт",
+    "connect": "Подключить",
+    "disconnect": "Отключить",
+    "sync": "Синхронизировать",
+    "download": "Скачать",
+    "upload": "Загрузить",
+    "rename": "Переименовать",
+    "retry": "Повторить",
+    "enable": "Включить",
+    "disable": "Отключить",
+    "stop": "Остановить",
+    "start": "Запустить",
+    "run": "Выполнить",
+    "restart": "Перезапустить",
+    "duplicate": "Дублировать",
+    "replace": "Заменить",
+    "create-file": "Создать файл",
+    "create-directory": "Создать директорию",
+    "copy-path": "Копировать путь"
   },
-  "boolean-display": {
-    "true": "Да",
-    "false": "Нет"
+  "fields": {
+    "created": "Дата создания",
+    "modified": "Дата изменения",
+    "master": "ID контроллера",
+    "author": "Автор",
+    "status": "Статус",
+    "minion-id": "ID клиента",
+    "collection-name": "Название коллекции"
   },
   "json-preview": {
     "no-data": "Нет данных"
@@ -210,7 +205,6 @@
     "collapse-row": "Свернуть строку",
     "reset-column-widths": "Сбросить ширины колонок",
     "column-settings": "Изменить состав колонок",
-    "column-settings-apply": "Применить",
     "column-menu": "Меню колонки",
     "move-column-to-start": "Переместить в начало",
     "move-column-left": "Сдвинуть влево",
@@ -220,12 +214,10 @@
   "file-browser": {
     "empty": "Директория пуста",
     "awaiting-disk": "Выберите диск, чтобы открыть файловую систему",
-    "retry": "Повторить",
     "columns": {
       "name": "Имя",
       "type": "Тип",
-      "size": "Размер",
-      "modified": "Изменён"
+      "size": "Размер"
     },
     "type": {
       "directory": "Директория",
@@ -239,19 +231,14 @@
       "name-forbidden": "Указано недопустимое имя"
     },
     "actions": {
-      "download": "Скачать",
-      "upload": "Загрузить",
-      "rename": "Переименовать",
       "rename-title-file": "Переименовать файл",
       "rename-title-directory": "Переименовать директорию",
-      "delete": "Удалить",
       "delete-title-file": "Удаление файла",
       "delete-title-directory": "Удаление директории",
       "delete-confirm-file": "Вы действительно хотите удалить файл \"{{name}}\"?",
       "delete-confirm-file-warning": "Операцию невозможно отменить",
       "delete-confirm-directory": "Вы действительно хотите удалить директорию \"{{name}}\"?",
       "delete-confirm-directory-warning": "Если директория содержит вложенные файлы и директории, они также будут удалены. Операцию невозможно отменить",
-      "delete-selected": "Удалить",
       "delete-selected-title": "Удаление выбранных объектов",
       "delete-selected-confirm": "Вы действительно хотите удалить выбранные объекты?",
       "delete-selected-summary": "Всего: {{total}} (директорий: {{directories}}, файлов: {{files}})",
@@ -259,14 +246,7 @@
       "delete-selected-directories-warning": "Выбранные директории будут удалены вместе со всеми вложенными файлами и директориями. Операцию невозможно отменить",
       "delete-selected-partial-failure": "Не удалось удалить объекты: {{failed}} из {{total}}",
       "select-items-hint": "Выберите файлы или директории",
-      "yes": "Да",
-      "no": "Нет",
-      "cancel": "Отмена",
-      "create-directory": "Создать директорию",
-      "create-file": "Создать файл",
-      "create": "Создать",
       "go-to-root": "К корню",
-      "copy-path": "Копировать путь",
       "copy-salt-path": "Копировать путь (salt://)",
       "directory-name-placeholder": "Имя директории",
       "file-name-placeholder": "Имя файла",
@@ -287,9 +267,6 @@
       "chunk-error": "Не удалось загрузить часть файла"
     },
     "content-modal": {
-      "save": "Сохранить",
-      "edit": "Редактировать",
-      "close": "Закрыть",
       "read-only": "Только чтение",
       "unsaved-changes": "Несохранённые изменения",
       "unsaved-title": "Несохранённые изменения",
@@ -370,7 +347,6 @@
     "empty": "Иконки не найдены",
     "clear": "Очистить иконку",
     "load-error": "Не удалось загрузить иконки",
-    "retry": "Повторить",
     "categories": {
       "action": "Действия",
       "alert": "Оповещения",
@@ -412,5 +388,15 @@
       "hours": "Часы",
       "days": "Дни"
     }
-  }
+  },
+  "confirm": {
+    "launch-title": "Подтверждение запуска",
+    "continue-question": "Вы уверены, что хотите продолжить?"
+  },
+  "unsaved-changes": {
+    "title": "Несохранённые изменения",
+    "content": "Изменения не сохранены и будут потеряны. Закрыть редактирование?"
+  },
+  "no-data": "Нет данных",
+  "no-changes-to-save": "Нет изменений для сохранения"
 }

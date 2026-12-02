@@ -74,10 +74,12 @@ export function useColumnResizeLayout<DataType>({
   const resolveLeafFillColumnId = useCallback(
     () =>
       resolveFillColumnId(
-        leafColumns.map((column) => ({
-          id: column.id,
-          canResize: column.getCanResize(),
-        }))
+        leafColumns
+          .filter((column) => column.columnDef.meta?.fixedWidth === undefined)
+          .map((column) => ({
+            id: column.id,
+            canResize: column.getCanResize(),
+          }))
       ),
     [leafColumns]
   );

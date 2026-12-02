@@ -207,7 +207,7 @@ export function MaterialIconPicker({
               </Typography.Text>
               <div>
                 <Button type="link" size="small" onClick={retryLoad}>
-                  {t("material-icon-picker.retry")}
+                  {t("actions.retry")}
                 </Button>
               </div>
             </div>

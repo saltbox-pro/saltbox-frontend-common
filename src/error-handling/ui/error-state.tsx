@@ -131,7 +131,7 @@ export const ErrorState = ({
           <Flex gap={8} wrap justify="center">
             {onRetry ? (
               <Button icon={<ReloadOutlined />} onClick={onRetry}>
-                {t("errors.page.retry")}
+                {t("actions.retry")}
               </Button>
             ) : null}
             {onNavigateHome ? (

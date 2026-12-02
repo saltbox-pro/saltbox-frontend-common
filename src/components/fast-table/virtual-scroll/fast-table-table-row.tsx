@@ -20,6 +20,7 @@ type FastTableTableRowProps<DataType> = {
   isClickable: boolean;
   isExpanded: boolean;
   visibleColumnCount: number;
+  fullWidthColumnCount: number;
   leafColumnIdsKey: string;
   isResizingColumn: boolean;
   actionLinkComponent?: CellActionLinkComponent;
@@ -39,6 +40,7 @@ function FastTableTableRowInner<DataType>({
   isClickable,
   isExpanded,
   visibleColumnCount,
+  fullWidthColumnCount,
   actionLinkComponent,
   virtualIndex,
   rowHeight,
@@ -120,10 +122,11 @@ function FastTableTableRowInner<DataType>({
           treeIndentSize,
           showInlineTreeExpander,
         })}
+        {fullWidthColumnCount > visibleColumnCount && <td aria-hidden />}
       </tr>
       {isExpanded && renderSubComponent && (
         <tr ref={expandedRowRef} className={FAST_TABLE_EXPANDED_ROW_CLASS_NAME}>
-          <td colSpan={row.getVisibleCells().length}>{renderSubComponent({ row })}</td>
+          <td colSpan={fullWidthColumnCount}>{renderSubComponent({ row })}</td>
         </tr>
       )}
     </Fragment>

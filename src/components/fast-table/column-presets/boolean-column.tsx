@@ -32,10 +32,10 @@ function resolveBooleanTitle<TData extends RowData>(
   }
 
   if (value) {
-    return options.labels?.true ?? tCommon("boolean-display.true");
+    return options.labels?.true ?? tCommon("actions.yes");
   }
 
-  return options.labels?.false ?? tCommon("boolean-display.false");
+  return options.labels?.false ?? tCommon("actions.no");
 }
 
 export function createBooleanColumn<TData extends RowData = RowData>(

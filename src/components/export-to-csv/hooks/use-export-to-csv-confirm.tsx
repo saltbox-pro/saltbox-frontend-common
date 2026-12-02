@@ -27,7 +27,7 @@ export function useExportToCsvConfirm({
     onExport,
     title: t("export-to-csv.title"),
     content,
-    okText: t("export-to-csv.export"),
-    cancelText: t("export-to-csv.cancel"),
+    okText: t("actions.export"),
+    cancelText: t("actions.cancel"),
   });
 }

@@ -267,28 +267,34 @@ function FastTableListedContent<DataType>({
   const visibleColumnCount = leafColumnIds.length;
   const isResizingColumn = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
-  const { prepareColumnResize, headerHeight, rowVirtualizer, tableStyle, colGroupModel } =
-    useFastTableViewLayout({
-      enableColumnResize: enableColumnSettings,
-      tableContainerRef,
-      leafColumns,
-      leafColumnIds,
-      leafColumnIdsKey,
-      allLeafColumnIds,
-      columnSizing,
-      hasPersistedSizing,
-      isResizingColumn,
-      resizeConstraintsById,
-      onColumnSizingChange: handleColumnSizingChange,
-      persistColumnSizing,
-      seedColumnSizingFromPixels,
-      syncColumnSizingToColumns,
-      useVirtualScroll,
-      rows,
-      overscan,
-      estimatedRowHeight,
-      estimatedExpandedRowHeight,
-    });
+  const {
+    prepareColumnResize,
+    headerHeight,
+    rowVirtualizer,
+    tableStyle,
+    fullWidthColumnCount,
+    colGroupModel,
+  } = useFastTableViewLayout({
+    enableColumnResize: enableColumnSettings,
+    tableContainerRef,
+    leafColumns,
+    leafColumnIds,
+    leafColumnIdsKey,
+    allLeafColumnIds,
+    columnSizing,
+    hasPersistedSizing,
+    isResizingColumn,
+    resizeConstraintsById,
+    onColumnSizingChange: handleColumnSizingChange,
+    persistColumnSizing,
+    seedColumnSizingFromPixels,
+    syncColumnSizingToColumns,
+    useVirtualScroll,
+    rows,
+    overscan,
+    estimatedRowHeight,
+    estimatedExpandedRowHeight,
+  });
 
   const shouldRenderVirtualRows = useVirtualScroll && !isEmpty && !isLoading && rows.length > 0;
 
@@ -353,6 +359,7 @@ function FastTableListedContent<DataType>({
           isClickable={isClickable}
           isExpanded={row.getIsExpanded()}
           visibleColumnCount={visibleColumnCount}
+          fullWidthColumnCount={fullWidthColumnCount}
           leafColumnIdsKey={leafColumnIdsKey}
           isResizingColumn={isResizingColumn}
           onRowClick={onRowClick}
@@ -368,7 +375,7 @@ function FastTableListedContent<DataType>({
   const renderEmptyState = () => {
     return (
       <tr className="empty-state-row">
-        <td colSpan={table.getAllColumns().length}>
+        <td colSpan={fullWidthColumnCount}>
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tableLocale.empty} />
         </td>
       </tr>
@@ -378,7 +385,7 @@ function FastTableListedContent<DataType>({
   const renderLoadingState = () => {
     return (
       <tr className="loading-state-row">
-        <td colSpan={table.getAllColumns().length}>
+        <td colSpan={fullWidthColumnCount}>
           <Flex justify="center" align="center" className="fast-table-loader">
             <Spin />
           </Flex>
@@ -421,6 +428,7 @@ function FastTableListedContent<DataType>({
             <FastTableHeader
               table={table}
               locale={tableLocale}
+              hasTrailingColumn={colGroupModel.hasTrailingColumn}
               onPrepareColumnResize={prepareColumnResize}
               canMoveColumn={enableColumnSettings ? canMoveColumn : undefined}
               onMoveColumn={enableColumnSettings ? moveColumn : undefined}
@@ -433,6 +441,7 @@ function FastTableListedContent<DataType>({
                 rowVirtualizer={rowVirtualizer}
                 headerHeight={headerHeight}
                 visibleColumnCount={visibleColumnCount}
+                fullWidthColumnCount={fullWidthColumnCount}
                 leafColumnIdsKey={leafColumnIdsKey}
                 isResizingColumn={isResizingColumn}
                 estimatedRowHeight={estimatedRowHeight}
@@ -452,7 +461,7 @@ function FastTableListedContent<DataType>({
               (loader ? (
                 <FastTableBodyFallback
                   loader={loader}
-                  colSpan={table.getAllColumns().length}
+                  colSpan={fullWidthColumnCount}
                   emptyDescription={tableLocale.empty}
                 />
               ) : (

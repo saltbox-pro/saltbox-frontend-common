@@ -57,7 +57,7 @@ export function PrimitivePopover({
             <CopyToClipboardButton text={displayText} />
             <BaseActionButton
               icon={<CloseOutlined />}
-              title={t("action-button.close")}
+              title={t("actions.close")}
               onClick={() => setIsOpen(false)}
             />
           </Flex>

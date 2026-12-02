@@ -274,28 +274,34 @@ function FastTablePaginatedContent<DataType>({
   const visibleColumnCount = leafColumnIds.length;
   const isResizingColumn = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
-  const { prepareColumnResize, headerHeight, rowVirtualizer, tableStyle, colGroupModel } =
-    useFastTableViewLayout({
-      enableColumnResize: enableColumnSettings,
-      tableContainerRef,
-      leafColumns,
-      leafColumnIds,
-      leafColumnIdsKey,
-      allLeafColumnIds,
-      columnSizing,
-      hasPersistedSizing,
-      isResizingColumn,
-      resizeConstraintsById,
-      onColumnSizingChange: handleColumnSizingChange,
-      persistColumnSizing,
-      seedColumnSizingFromPixels,
-      syncColumnSizingToColumns,
-      useVirtualScroll,
-      rows,
-      overscan,
-      estimatedRowHeight,
-      estimatedExpandedRowHeight,
-    });
+  const {
+    prepareColumnResize,
+    headerHeight,
+    rowVirtualizer,
+    tableStyle,
+    fullWidthColumnCount,
+    colGroupModel,
+  } = useFastTableViewLayout({
+    enableColumnResize: enableColumnSettings,
+    tableContainerRef,
+    leafColumns,
+    leafColumnIds,
+    leafColumnIdsKey,
+    allLeafColumnIds,
+    columnSizing,
+    hasPersistedSizing,
+    isResizingColumn,
+    resizeConstraintsById,
+    onColumnSizingChange: handleColumnSizingChange,
+    persistColumnSizing,
+    seedColumnSizingFromPixels,
+    syncColumnSizingToColumns,
+    useVirtualScroll,
+    rows,
+    overscan,
+    estimatedRowHeight,
+    estimatedExpandedRowHeight,
+  });
 
   const groupedRowClassNames = useMemo(
     () => (getRowGroupKey ? buildGroupedRowClassNames(stableData, getRowGroupKey) : undefined),
@@ -390,6 +396,7 @@ function FastTablePaginatedContent<DataType>({
           isClickable={isClickable}
           isExpanded={row.getIsExpanded()}
           visibleColumnCount={visibleColumnCount}
+          fullWidthColumnCount={fullWidthColumnCount}
           leafColumnIdsKey={leafColumnIdsKey}
           isResizingColumn={isResizingColumn}
           actionLinkComponent={actionLinkComponent}
@@ -404,7 +411,7 @@ function FastTablePaginatedContent<DataType>({
   const renderEmptyState = () => {
     return (
       <tr className="empty-state-row">
-        <td colSpan={table.getAllColumns().length}>
+        <td colSpan={fullWidthColumnCount}>
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tableLocale.empty} />
         </td>
       </tr>
@@ -455,6 +462,7 @@ function FastTablePaginatedContent<DataType>({
               <FastTableHeader
                 table={table}
                 locale={tableLocale}
+                hasTrailingColumn={colGroupModel.hasTrailingColumn}
                 onPrepareColumnResize={prepareColumnResize}
                 canMoveColumn={enableColumnSettings ? canMoveColumn : undefined}
                 onMoveColumn={enableColumnSettings ? moveColumn : undefined}
@@ -465,7 +473,7 @@ function FastTablePaginatedContent<DataType>({
                 (loader ? (
                   <FastTableBodyFallback
                     loader={loader}
-                    colSpan={table.getAllColumns().length}
+                    colSpan={fullWidthColumnCount}
                     emptyDescription={tableLocale.empty}
                   />
                 ) : (
@@ -477,6 +485,7 @@ function FastTablePaginatedContent<DataType>({
                   rowVirtualizer={rowVirtualizer}
                   headerHeight={headerHeight}
                   visibleColumnCount={visibleColumnCount}
+                  fullWidthColumnCount={fullWidthColumnCount}
                   leafColumnIdsKey={leafColumnIdsKey}
                   isResizingColumn={isResizingColumn}
                   estimatedRowHeight={estimatedRowHeight}

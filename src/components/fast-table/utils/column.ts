@@ -59,7 +59,7 @@ export function measureLeafColumnWidthsFromHeader(
   tableContainer: HTMLElement,
   leafColumns: Array<{ id: string }>
 ): ColumnSizingState | undefined {
-  const headerCells = tableContainer.querySelectorAll("thead th");
+  const headerCells = tableContainer.querySelectorAll('thead th:not([aria-hidden="true"])');
   if (headerCells.length !== leafColumns.length) return undefined;
 
   const measured: ColumnSizingState = {};
@@ -89,6 +89,56 @@ export function getMissingColumnSizing(
   return missing;
 }
 
+const PERCENT_WIDTH_RE = /^\d*\.?\d+%$/;
+
+export function parsePercentWidth(width: number | string | undefined): number | undefined {
+  if (typeof width !== "string") return undefined;
+  const trimmed = width.trim();
+  if (!PERCENT_WIDTH_RE.test(trimmed)) return undefined;
+  return parseFloat(trimmed);
+}
+
+export type IdleColGroupWidthAnalysis = {
+  normalizePercentages: boolean;
+  percentTotal: number | undefined;
+  idleDataCount: number;
+  hasNonPercentageWidths: boolean;
+};
+
+export function analyzeIdleColGroupWidths(
+  idleDataWidths: Array<number | string | undefined>
+): IdleColGroupWidthAnalysis {
+  const percentWidths = idleDataWidths.map(parsePercentWidth);
+  const percentTotal = percentWidths.every((width) => width !== undefined)
+    ? percentWidths.reduce<number>((total, width) => total + (width ?? 0), 0)
+    : undefined;
+  const idleDataCount = idleDataWidths.length;
+  const normalizePercentages =
+    idleDataCount > 0 && percentTotal !== undefined && percentTotal < 100;
+  const hasNonPercentageWidths = idleDataCount > 0 && percentTotal === undefined;
+
+  return {
+    normalizePercentages,
+    percentTotal,
+    idleDataCount,
+    hasNonPercentageWidths,
+  };
+}
+
+export function resolveNormalizedIdleColWidth(
+  declaredWidth: number | string | undefined,
+  analysis: IdleColGroupWidthAnalysis
+): number | string | undefined {
+  if (declaredWidth === undefined || !analysis.normalizePercentages) {
+    return declaredWidth;
+  }
+
+  const { percentTotal, idleDataCount } = analysis;
+  return `${
+    percentTotal ? (parseFloat(String(declaredWidth)) / percentTotal) * 100 : 100 / idleDataCount
+  }%`;
+}
+
 export function getColWidthStyle(
   width: number | string | undefined,
   metaExtras?: { minWidth?: number; maxWidth?: number }
@@ -115,13 +165,16 @@ export function getColWidthStyle(
 export function getColumnCellStyle(meta?: CellMeta): CSSProperties | undefined {
   if (!meta) return undefined;
 
-  const isFixed =
-    typeof meta.minWidth === "number" &&
+  const fixedWidth =
+    meta.fixedWidth ??
+    (typeof meta.minWidth === "number" &&
     meta.minWidth === meta.maxWidth &&
-    (meta.width === undefined || meta.width === meta.minWidth);
+    (meta.width === undefined || meta.width === meta.minWidth)
+      ? meta.minWidth
+      : undefined);
 
-  if (isFixed) {
-    const px = formatCssPx(meta.minWidth);
+  if (fixedWidth !== undefined) {
+    const px = formatCssPx(fixedWidth);
     return { width: px, minWidth: px, maxWidth: px, boxSizing: "border-box" };
   }
 

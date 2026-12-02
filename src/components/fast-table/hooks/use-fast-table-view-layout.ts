@@ -54,6 +54,7 @@ export function useFastTableViewLayout<DataType>({
   headerHeight: number;
   rowVirtualizer: ReturnType<typeof useFastTableVirtualization<DataType>>["rowVirtualizer"];
   tableStyle: CSSProperties | undefined;
+  fullWidthColumnCount: number;
   colGroupModel: FastTableColGroupProps<DataType>;
 } {
   const {
@@ -88,16 +89,27 @@ export function useFastTableViewLayout<DataType>({
     estimatedExpandedRowHeight,
   });
 
+  const fixedColumns = leafColumns.filter(
+    (column) => column.columnDef.meta?.fixedWidth !== undefined
+  );
+  const hasTrailingColumn = fixedColumns.length > 1 && fixedColumns.length === leafColumns.length;
+  const fullWidthColumnCount = Math.max(1, leafColumns.length + Number(hasTrailingColumn));
+  const totalWidth = hasTrailingColumn
+    ? fixedColumns.reduce((total, column) => total + (column.columnDef.meta?.fixedWidth ?? 0), 0)
+    : lockedColumnsTotalWidth;
+
   return {
     prepareColumnResize,
     headerHeight,
     rowVirtualizer,
-    tableStyle: getFastTableStyle(lockedColumnsTotalWidth),
+    tableStyle: getFastTableStyle(totalWidth),
+    fullWidthColumnCount,
     colGroupModel: {
       leafColumns,
       hasLockedColumnWidths,
       fillColumnId,
       lockedColumnSizes,
+      hasTrailingColumn,
       resizeConstraintsById,
     },
   };

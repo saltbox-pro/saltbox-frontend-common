@@ -18,6 +18,7 @@ export type FastTableVirtualBodyProps<DataType> = {
   rowVirtualizer: Virtualizer<HTMLElement, Element>;
   headerHeight: number;
   visibleColumnCount: number;
+  fullWidthColumnCount: number;
   leafColumnIdsKey: string;
   isResizingColumn: boolean;
   estimatedRowHeight: number;
@@ -37,6 +38,7 @@ export function FastTableVirtualBody<DataType>({
   rowVirtualizer,
   headerHeight,
   visibleColumnCount,
+  fullWidthColumnCount,
   leafColumnIdsKey,
   isResizingColumn,
   estimatedRowHeight,
@@ -58,11 +60,10 @@ export function FastTableVirtualBody<DataType>({
   const paddingTop = Math.max(0, firstRow.start - headerHeight);
   // getTotalSize() excludes scrollMargin (the header), while item offsets include it.
   const paddingBottom = Math.max(0, rowVirtualizer.getTotalSize() + headerHeight - lastRow.end);
-  const colSpan = Math.max(visibleColumnCount, 1);
 
   return (
     <>
-      <VirtualSizeSpacer colSpan={colSpan} height={paddingTop} />
+      <VirtualSizeSpacer colSpan={fullWidthColumnCount} height={paddingTop} />
       {virtualRows.map((virtualRow) => {
         const row = rows[virtualRow.index];
         if (!row) return null;
@@ -96,6 +97,7 @@ export function FastTableVirtualBody<DataType>({
               isClickable={isClickable}
               isExpanded={isExpanded}
               visibleColumnCount={visibleColumnCount}
+              fullWidthColumnCount={fullWidthColumnCount}
               leafColumnIdsKey={leafColumnIdsKey}
               isResizingColumn={isResizingColumn}
               actionLinkComponent={actionLinkComponent}
@@ -111,7 +113,7 @@ export function FastTableVirtualBody<DataType>({
           </Fragment>
         );
       })}
-      <VirtualSizeSpacer colSpan={colSpan} height={paddingBottom} />
+      <VirtualSizeSpacer colSpan={fullWidthColumnCount} height={paddingBottom} />
     </>
   );
 }

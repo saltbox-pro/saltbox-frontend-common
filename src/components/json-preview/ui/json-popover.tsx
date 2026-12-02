@@ -74,7 +74,7 @@ export function JsonPopover({
             />
             <BaseActionButton
               icon={<CloseOutlined />}
-              title={t("action-button.close")}
+              title={t("actions.close")}
               onClick={() => setIsOpen(false)}
             />
           </Flex>

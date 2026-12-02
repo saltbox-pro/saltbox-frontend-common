@@ -17,6 +17,15 @@ export function applyColumnResizeDefaults<TData>(
 
   return columns.map((column) => {
     const meta = column.meta as CellMeta | undefined;
+    if (meta?.fixedWidth !== undefined) {
+      return {
+        ...column,
+        enableResizing: false,
+        size: meta.fixedWidth,
+        minSize: meta.fixedWidth,
+        maxSize: meta.fixedWidth,
+      };
+    }
     const locked = isColumnWidthLocked(meta);
 
     const minSize = locked

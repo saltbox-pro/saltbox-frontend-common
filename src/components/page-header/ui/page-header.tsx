@@ -55,7 +55,7 @@ function PageHeaderContent({
     <Flex className={styles.pageHeaderContent} align="center" justify="space-between" gap="middle">
       <Flex align="center" gap={8}>
         {shouldShowBackButton && (
-          <Tooltip title={t("page-header.back-button")}>
+          <Tooltip title={t("actions.back")}>
             <Button icon={<ArrowLeftOutlined />} onClick={handleBackButtonClick}></Button>
           </Tooltip>
         )}

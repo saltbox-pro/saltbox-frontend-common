@@ -54,6 +54,6 @@ export function createExpanderColumn<TData>(
     enableHiding: false,
     enableSorting: false,
     cell: ({ row }) => <FastTableRowExpander row={row} reserveSpace={reserveSpace} />,
-    meta: { width: 49, minWidth: 49, maxWidth: 49, ellipsis: false },
+    meta: { fixedWidth: 49, ellipsis: false },
   };
 }

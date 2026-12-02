@@ -2,11 +2,13 @@ import type { Column, ColumnSizingState } from "@tanstack/react-table";
 
 import type { CellMeta } from "./types";
 import {
+  analyzeIdleColGroupWidths,
   type ColumnResizeConstraints,
   getColWidthStyle,
   resolveColumnMinWidth,
   resolveColumnWidth,
   resolveLockedColSize,
+  resolveNormalizedIdleColWidth,
 } from "./utils/column";
 
 export type FastTableColGroupProps<DataType> = {
@@ -14,6 +16,7 @@ export type FastTableColGroupProps<DataType> = {
   hasLockedColumnWidths: boolean;
   fillColumnId: string | undefined;
   lockedColumnSizes: ColumnSizingState | undefined;
+  hasTrailingColumn: boolean;
   resizeConstraintsById: Map<string, ColumnResizeConstraints>;
 };
 
@@ -22,12 +25,37 @@ export function FastTableColGroup<DataType>({
   hasLockedColumnWidths,
   fillColumnId,
   lockedColumnSizes,
+  hasTrailingColumn,
   resizeConstraintsById,
 }: FastTableColGroupProps<DataType>) {
+  const idleDataWidths =
+    !hasLockedColumnWidths &&
+    leafColumns.some((column) => column.columnDef.meta?.fixedWidth !== undefined)
+      ? leafColumns
+          .filter((column) => column.columnDef.meta?.fixedWidth === undefined)
+          .map((column) => resolveColumnWidth(column))
+      : [];
+  const idleWidthAnalysis = analyzeIdleColGroupWidths(idleDataWidths);
+  // Keep fixed tracks out of the browser's distribution of spare width to CSS lengths.
+  const { hasNonPercentageWidths } = idleWidthAnalysis;
+
   return (
     <colgroup>
       {leafColumns.map((column) => {
         const meta = column.columnDef.meta as CellMeta<DataType> | undefined;
+
+        if (meta?.fixedWidth !== undefined) {
+          return (
+            <col
+              key={column.id}
+              style={
+                hasNonPercentageWidths
+                  ? { width: "0.00001%", minWidth: meta.fixedWidth }
+                  : getColWidthStyle(meta.fixedWidth)
+              }
+            />
+          );
+        }
 
         if (hasLockedColumnWidths) {
           const size = resolveLockedColSize(column, fillColumnId, lockedColumnSizes);
@@ -52,16 +80,19 @@ export function FastTableColGroup<DataType>({
           return <col key={column.id} />;
         }
 
+        const width = resolveNormalizedIdleColWidth(declaredWidth, idleWidthAnalysis);
+
         return (
           <col
             key={column.id}
-            style={getColWidthStyle(declaredWidth, {
+            style={getColWidthStyle(width, {
               minWidth: resolveColumnMinWidth(meta),
               maxWidth: meta?.maxWidth,
             })}
           />
         );
       })}
+      {hasTrailingColumn && <col />}
     </colgroup>
   );
 }

@@ -260,7 +260,7 @@ export function FileBrowserContentModal({
               onClick={onEdit}
               disabled={!readOnly || !canEdit || loading}
             >
-              {t("file-browser.content-modal.edit")}
+              {t("actions.edit")}
             </Button>
           )}
         </Flex>
@@ -314,7 +314,7 @@ export function FileBrowserContentModal({
           editorErrorMessage
         ))}
       <Flex justify="end" gap="small">
-        <Button onClick={handleClose}>{t("file-browser.content-modal.close")}</Button>
+        <Button onClick={handleClose}>{t("actions.close")}</Button>
         {!readOnly && (
           <>
             <Button onClick={handleCancelEdit} disabled={isSaving || loading}>
@@ -328,7 +328,7 @@ export function FileBrowserContentModal({
               disabled={!isDirty || isSaving || saveDisabled || loading || hasBlockingLoadError}
               loading={isSaving}
             >
-              {t("file-browser.content-modal.save")}
+              {t("actions.save")}
             </Button>
           </>
         )}

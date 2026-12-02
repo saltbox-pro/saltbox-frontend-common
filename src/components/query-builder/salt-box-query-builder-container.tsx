@@ -277,7 +277,7 @@ const SaltBoxQueryBuilderContainerContent = observer((props: SaltBoxQueryBuilder
               icon={<SearchOutlined />}
               type="primary"
             >
-              {t("query-builder.search")}
+              {t("actions.search")}
             </Button>
           )}
           <div className={styles.buttons}>
@@ -307,7 +307,7 @@ const SaltBoxQueryBuilderContainerContent = observer((props: SaltBoxQueryBuilder
                   }
                   onClick={handleResetClick}
                   icon={<ClearOutlined />}
-                  title={t("query-builder.reset")}
+                  title={t("actions.reset")}
                 />
                 {props?.additionalButtons}
               </>

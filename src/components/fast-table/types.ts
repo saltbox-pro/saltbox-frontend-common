@@ -39,6 +39,7 @@ export type CellMeta<T = any> = {
   width?: number | string;
   minWidth?: number;
   maxWidth?: number;
+  fixedWidth?: number;
   color?: "accent";
   ellipsis?: boolean;
   emptyValue?: ReactNode;

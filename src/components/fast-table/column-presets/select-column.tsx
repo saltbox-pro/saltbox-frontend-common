@@ -24,6 +24,6 @@ export function createSelectColumn<TData>(): ColumnDef<TData> {
         onChange={row.getToggleSelectedHandler()}
       />
     ),
-    meta: { width: 42, minWidth: 42, maxWidth: 42 },
+    meta: { fixedWidth: 42 },
   };
 }

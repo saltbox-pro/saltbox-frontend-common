@@ -92,7 +92,7 @@ export const ErrorZone = observer(
             message={t(hasInitialFailure ? "errors.partial-load-failed" : "errors.refresh-failed")}
             action={
               <Button size="small" onClick={retryFailed}>
-                {t("errors.page.retry")}
+                {t("actions.retry")}
               </Button>
             }
           />

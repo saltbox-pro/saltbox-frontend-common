@@ -15,8 +15,8 @@ export function BooleanDisplay({ value }: BooleanDisplayProps) {
   }
 
   if (value) {
-    return <CheckCircleFilled className={styles.true} aria-label={t("boolean-display.true")} />;
+    return <CheckCircleFilled className={styles.true} aria-label={t("actions.yes")} />;
   }
 
-  return <CloseCircleOutlined className={styles.false} aria-label={t("boolean-display.false")} />;
+  return <CloseCircleOutlined className={styles.false} aria-label={t("actions.no")} />;
 }

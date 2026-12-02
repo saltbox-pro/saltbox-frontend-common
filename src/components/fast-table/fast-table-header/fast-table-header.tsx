@@ -22,6 +22,7 @@ import "./fast-table-header.css";
 export type FastTableHeaderProps<DataType> = {
   table: Table<DataType>;
   locale: HeaderLocale;
+  hasTrailingColumn?: boolean;
   onPrepareColumnResize?: () => void;
   canMoveColumn?: (columnId: string, direction: ColumnMoveDirection) => boolean;
   onMoveColumn?: (columnId: string, direction: ColumnMoveDirection) => void;
@@ -241,6 +242,7 @@ function FastTableHeaderCell<DataType>({
 export function FastTableHeader<DataType>({
   table,
   locale,
+  hasTrailingColumn = false,
   onPrepareColumnResize,
   canMoveColumn,
   onMoveColumn,
@@ -265,6 +267,7 @@ export function FastTableHeader<DataType>({
           onMoveColumn={onMoveColumn}
         />
       ))}
+      {hasTrailingColumn && <th aria-hidden="true" />}
     </tr>
   ));
 }

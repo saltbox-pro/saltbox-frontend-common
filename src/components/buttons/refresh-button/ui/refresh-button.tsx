@@ -13,7 +13,7 @@ export function RefreshButton({ title, size = "middle", ...restProps }: RefreshB
   return (
     <BaseActionButton
       icon={<SyncOutlined />}
-      title={title === false ? undefined : (title ?? t("refresh-button.refresh"))}
+      title={title === false ? undefined : (title ?? t("actions.refresh"))}
       size={size}
       {...restProps}
     />

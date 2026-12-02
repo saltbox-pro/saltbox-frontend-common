@@ -118,6 +118,6 @@ describe("FastTableRefreshAlert", () => {
     render(<FastTableRefreshAlert loader={source({ error: appError("server", 500) })} />);
 
     expect(screen.getByText("errors.refresh-failed")).toBeDefined();
-    expect(screen.getByText("errors.page.retry")).toBeDefined();
+    expect(screen.getByText("actions.retry")).toBeDefined();
   });
 });

@@ -60,7 +60,7 @@ export const FastTableRefreshAlert = observer(({ loader }: { loader?: LoadSource
       message={t("errors.refresh-failed")}
       action={
         <Button size="small" onClick={loader.retry}>
-          {t("errors.page.retry")}
+          {t("actions.retry")}
         </Button>
       }
     />

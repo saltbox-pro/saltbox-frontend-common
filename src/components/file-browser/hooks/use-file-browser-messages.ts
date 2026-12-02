@@ -84,12 +84,12 @@ export function useFileBrowserMessages(): FileBrowserMessages {
   const actionLabels = useMemo<FileBrowserActionLabels>(
     () => ({
       copySaltPath: t("file-browser.actions.copy-salt-path"),
-      upload: t("file-browser.actions.upload"),
-      cancel: t("file-browser.actions.cancel"),
-      retry: t("file-browser.retry"),
-      reload: t("refresh-button.refresh"),
+      upload: t("actions.upload"),
+      cancel: t("actions.cancel"),
+      retry: t("actions.retry"),
+      reload: t("actions.refresh"),
       goToRoot: t("file-browser.actions.go-to-root"),
-      toastClose: t("action-button.close"),
+      toastClose: t("actions.close"),
       awaitingDisk: t("file-browser.awaiting-disk"),
     }),
     [t]
