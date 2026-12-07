@@ -7,11 +7,17 @@ import styles from "./process-notice-description.module.css";
 type ProcessNoticeDescriptionProps = {
   notice: StoredProcessNotice;
   onNavigate?: (href: string) => void;
+  onSecondaryAction: () => void;
 };
 
-export function ProcessNoticeDescription({ notice, onNavigate }: ProcessNoticeDescriptionProps) {
+export function ProcessNoticeDescription({
+  notice,
+  onNavigate,
+  onSecondaryAction,
+}: ProcessNoticeDescriptionProps) {
   const footerAction = notice.footer?.action;
-  const hasFooter = Boolean(notice.footer?.left || footerAction);
+  const secondaryAction = notice.footer?.secondaryAction;
+  const hasFooter = Boolean(notice.footer?.left || footerAction || secondaryAction);
 
   return (
     <Flex vertical gap={8}>
@@ -42,15 +48,19 @@ export function ProcessNoticeDescription({ notice, onNavigate }: ProcessNoticeDe
           style={{ marginTop: 5 }}
         >
           {!!notice.footer?.left && <span>{notice.footer.left}</span>}
-          {footerAction && (
-            <Button
-              size="small"
-              onClick={() => {
-                onNavigate?.(footerAction.href);
-              }}
-            >
-              {footerAction.label}
-            </Button>
+          {(footerAction || secondaryAction) && (
+            <Flex justify="flex-end" gap={8} wrap="wrap">
+              {footerAction && (
+                <Button size="small" onClick={() => onNavigate?.(footerAction.href)}>
+                  {footerAction.label}
+                </Button>
+              )}
+              {secondaryAction && (
+                <Button size="small" danger={secondaryAction.danger} onClick={onSecondaryAction}>
+                  {secondaryAction.label}
+                </Button>
+              )}
+            </Flex>
           )}
         </Flex>
       )}

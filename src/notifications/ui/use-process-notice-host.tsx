@@ -132,13 +132,19 @@ export function useProcessNoticeHost(
         key,
         type: notice.tone,
         message: notice.title,
-        description: <ProcessNoticeDescription notice={notice} onNavigate={onNavigate} />,
+        description: (
+          <ProcessNoticeDescription
+            notice={notice}
+            onNavigate={onNavigate}
+            onSecondaryAction={() => noticesRef.current.get(key)?.footer?.secondaryAction?.onClick()}
+          />
+        ),
         placement: "bottomRight",
         duration: notice.durationSec,
         closable: notice.canClose,
         icon: notice.busy ? <LoadingOutlined spin /> : undefined,
         onClose: () => {
-          if (programmaticCloseKeysRef.current.delete(key)) {
+          if (programmaticCloseKeysRef.current.delete(key) || !noticesRef.current.has(key)) {
             clearUpdateGuard(key);
             openedRevisionRef.current.delete(key);
             return;

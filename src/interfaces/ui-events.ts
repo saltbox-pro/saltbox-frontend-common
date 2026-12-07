@@ -119,6 +119,11 @@ export type ProcessNoticeFooterAction = {
 export type ProcessNoticeFooter = {
   left?: string;
   action?: ProcessNoticeFooterAction;
+  secondaryAction?: {
+    label: string;
+    onClick: () => void;
+    danger?: boolean;
+  };
 };
 
 export type ProcessNoticeAlert = {
