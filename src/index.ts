@@ -88,6 +88,7 @@ export * from "./interfaces/ui-events";
 export * from "./hooks/useUiCleanupEvent";
 export * from "./hooks/useFocusOnOpenChange";
 export * from "./hooks/useDocumentEvent";
+export * from "./hooks/useViewportWidth";
 export * from "./hooks/useSortableDrag";
 
 export * from "./store/filter-store";

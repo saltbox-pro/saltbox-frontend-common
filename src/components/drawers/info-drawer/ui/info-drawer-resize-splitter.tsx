@@ -1,19 +1,18 @@
 import { Splitter } from "antd";
-import { type PropsWithChildren, useRef } from "react";
+import type { PropsWithChildren } from "react";
 
-import { getDrawerMaxWidthPx } from "../settings/drawer-width-settings";
 import type { HorizontalDrawerPlacement } from "../types";
 
 import styles from "./info-drawer-resize-splitter.module.css";
-
-const DRAG_THRESHOLD_PX = 1;
 
 interface InfoDrawerResizeSplitterProps extends PropsWithChildren {
   placement: HorizontalDrawerPlacement;
   width: number;
   minWidth: number;
+  maxWidth: number;
+  viewportWidth: number;
   onResize: (width: number) => void;
-  onCommit: (width: number) => void;
+  onResizeEnd: (width: number | null) => void;
 }
 
 const readPanelWidth = (sizes: number[], contentIndex: number): number | null => {
@@ -26,35 +25,23 @@ export function InfoDrawerResizeSplitter({
   placement,
   width,
   minWidth,
+  maxWidth,
+  viewportWidth,
   onResize,
-  onCommit,
+  onResizeEnd,
   children,
 }: InfoDrawerResizeSplitterProps) {
   const contentIndex = placement === "right" ? 1 : 0;
-  const widthAtDragStartRef = useRef<number | null>(null);
-
-  const handleResizeStart = () => {
-    widthAtDragStartRef.current = width;
-  };
-
-  const handleResize = (sizes: number[]) => {
-    const nextWidth = readPanelWidth(sizes, contentIndex);
-    if (nextWidth === null) return;
-    onResize(nextWidth);
-  };
-
-  const handleResizeEnd = (sizes: number[]) => {
-    const nextWidth = readPanelWidth(sizes, contentIndex);
-    const startWidth = widthAtDragStartRef.current;
-    widthAtDragStartRef.current = null;
-    if (nextWidth === null || startWidth === null) return;
-    if (Math.abs(nextWidth - startWidth) < DRAG_THRESHOLD_PX) return;
-    onCommit(nextWidth);
-  };
-
-  const maxWidth = getDrawerMaxWidthPx();
-  const spacerMax = Math.max(maxWidth - minWidth, 0);
-  const spacer = <Splitter.Panel key="spacer" className={styles.spacer} min={0} max={spacerMax} />;
+  // Control both panels so Splitter cannot reuse the spacer size from the last drag.
+  const spacer = (
+    <Splitter.Panel
+      key="spacer"
+      className={styles.spacer}
+      size={viewportWidth - width}
+      min={viewportWidth - maxWidth}
+      max={viewportWidth - minWidth}
+    />
+  );
   const content = (
     <Splitter.Panel
       key="content"
@@ -71,9 +58,11 @@ export function InfoDrawerResizeSplitter({
     <div className={`${styles.root} ${styles[placement]}`}>
       <Splitter
         className={styles.splitter}
-        onResizeStart={handleResizeStart}
-        onResize={handleResize}
-        onResizeEnd={handleResizeEnd}
+        onResize={(sizes) => {
+          const next = readPanelWidth(sizes, contentIndex);
+          if (next !== null) onResize(next);
+        }}
+        onResizeEnd={(sizes) => onResizeEnd(readPanelWidth(sizes, contentIndex))}
       >
         {placement === "right" ? [spacer, content] : [content, spacer]}
       </Splitter>

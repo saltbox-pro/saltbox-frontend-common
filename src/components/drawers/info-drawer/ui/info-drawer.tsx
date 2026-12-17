@@ -52,6 +52,7 @@ export interface InfoDrawerProps extends PropsWithChildren, Omit<DrawerProps, "t
   nested?: boolean;
   resizable?: boolean;
   minWidth?: number;
+  maxWidth?: number;
   onClose: () => void;
 }
 
@@ -82,6 +83,7 @@ export function InfoDrawer({
   nested = false,
   resizable = false,
   minWidth = DEFAULT_MIN_WIDTH,
+  maxWidth,
   onClose,
   afterOpenChange,
   children,
@@ -92,14 +94,16 @@ export function InfoDrawer({
   const onCloseRef = useRef(onClose);
   const layoutAnchorRef = useRef<HTMLDivElement>(null);
   const [isResizeReady, setIsResizeReady] = useState(false);
-  const { drawerWidth, splitterPlacement, handleResize, handleCommit } = useDrawerResize({
+  const { drawerWidth, splitterProps } = useDrawerResize({
+    open: !!open,
     drawerId,
     width,
     placement,
-    enabled: resizable && !nested && typeof width === "number",
+    enabled: resizable && !nested,
     minWidth,
+    maxWidth,
   });
-  const isSplitterActive = splitterPlacement !== null && isResizeReady;
+  const isSplitterActive = splitterProps !== null && isResizeReady;
 
   const parentDrawerPath = useContext(InfoDrawerPathContext);
   const drawerPath = useMemo(() => [...parentDrawerPath, drawerId], [parentDrawerPath, drawerId]);
@@ -150,35 +154,11 @@ export function InfoDrawer({
     [afterOpenChange]
   );
 
-  const renderDrawerPanel = useCallback(
-    (node: ReactNode) => {
-      const panel = drawerRender ? drawerRender(node) : node;
-      if (!isSplitterActive || typeof drawerWidth !== "number" || splitterPlacement === null) {
-        return panel;
-      }
-
-      return (
-        <InfoDrawerResizeSplitter
-          placement={splitterPlacement}
-          width={drawerWidth}
-          minWidth={minWidth}
-          onResize={handleResize}
-          onCommit={handleCommit}
-        >
-          {panel}
-        </InfoDrawerResizeSplitter>
-      );
-    },
-    [
-      drawerRender,
-      drawerWidth,
-      handleCommit,
-      handleResize,
-      isSplitterActive,
-      minWidth,
-      splitterPlacement,
-    ]
-  );
+  const renderDrawerPanel = (node: ReactNode) => {
+    const panel = drawerRender ? drawerRender(node) : node;
+    if (!isSplitterActive) return panel;
+    return <InfoDrawerResizeSplitter {...splitterProps}>{panel}</InfoDrawerResizeSplitter>;
+  };
 
   return (
     <InfoDrawerPathContext.Provider value={drawerPath}>

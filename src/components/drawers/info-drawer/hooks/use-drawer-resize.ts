@@ -1,28 +1,20 @@
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useViewportWidth } from "saltbox-common/hooks/useViewportWidth";
 import { subscribeUserSettings } from "saltbox-common/store/user-settings-store";
 
-import {
-  getDrawerMaxWidthPx,
-  getDrawerWidthPx,
-  setDrawerWidthPx,
-} from "../settings/drawer-width-settings";
-import type { DrawerPlacement, HorizontalDrawerPlacement } from "../types";
+import { getDrawerWidthPx, setDrawerWidthPx } from "../settings/drawer-width-settings";
+import type { DrawerPlacement } from "../types";
 
 interface UseDrawerResizeOptions {
   drawerId: string;
   width: number | string;
   placement: DrawerPlacement;
   enabled: boolean;
+  open: boolean;
   minWidth: number;
+  maxWidth?: number;
 }
-
-type UseDrawerResizeResult = {
-  drawerWidth: number | string;
-  splitterPlacement: HorizontalDrawerPlacement | null;
-  handleResize: (nextWidth: number) => void;
-  handleCommit: (nextWidth: number) => void;
-};
 
 const subscribeDisabled = () => () => {};
 
@@ -31,55 +23,55 @@ export function useDrawerResize({
   width,
   placement,
   enabled,
+  open,
   minWidth,
-}: UseDrawerResizeOptions): UseDrawerResizeResult {
-  const splitterPlacement =
-    enabled && (placement === "left" || placement === "right") ? placement : null;
-  const resizeEnabled = splitterPlacement !== null;
+  maxWidth = Infinity,
+}: UseDrawerResizeOptions) {
+  const resizable =
+    enabled && typeof width === "number" && (placement === "left" || placement === "right");
   const [draggedWidth, setDraggedWidth] = useState<number | null>(null);
-
-  const storedWidthPx = useSyncExternalStore(
-    resizeEnabled ? subscribeUserSettings : subscribeDisabled,
-    () => (resizeEnabled ? getDrawerWidthPx(drawerId) : undefined),
+  const viewportWidth = useViewportWidth(resizable && open);
+  const storedWidth = useSyncExternalStore(
+    resizable ? subscribeUserSettings : subscribeDisabled,
+    () => (resizable ? getDrawerWidthPx(drawerId) : undefined),
     () => undefined
   );
 
-  const clampWidth = useCallback(
-    (nextWidth: number) => Math.min(Math.max(nextWidth, minWidth), getDrawerMaxWidthPx()),
-    [minWidth]
-  );
+  // Closing mid-drag can unmount Splitter before it emits onResizeEnd.
+  useEffect(() => {
+    if (!open) setDraggedWidth(null);
+  }, [open]);
 
-  const handleResize = useCallback(
-    (nextWidth: number) => {
-      setDraggedWidth(clampWidth(nextWidth));
-    },
-    [clampWidth]
-  );
-
-  const handleCommit = useCallback(
-    (nextWidth: number) => {
-      setDrawerWidthPx(drawerId, clampWidth(nextWidth));
-      setDraggedWidth(null);
-    },
-    [clampWidth, drawerId]
-  );
-
-  if (!resizeEnabled || typeof width !== "number") {
-    return {
-      drawerWidth: width,
-      splitterPlacement: null,
-      handleResize,
-      handleCommit,
-    };
+  if (!resizable) {
+    return { drawerWidth: width, splitterProps: null };
   }
 
-  const committedWidth = clampWidth(storedWidthPx ?? width);
-  const displayWidth = draggedWidth ?? committedWidth;
+  const min = Math.min(minWidth, viewportWidth);
+  const max = Math.min(viewportWidth, Math.max(min, maxWidth));
+  const clamp = (value: number) => Math.min(max, Math.max(min, value));
+  const savedWidth = clamp(storedWidth ?? width);
+  const drawerWidth = draggedWidth === null ? savedWidth : clamp(draggedWidth);
+
+  function handleResizeEnd(nextWidth: number | null) {
+    setDraggedWidth(null);
+    if (!open || nextWidth === null) return;
+    const finalWidth = clamp(nextWidth);
+    // A viewport limit alone must not replace the user's preferred width.
+    if (Math.abs(finalWidth - savedWidth) >= 1) setDrawerWidthPx(drawerId, finalWidth);
+  }
 
   return {
-    drawerWidth: displayWidth,
-    splitterPlacement,
-    handleResize,
-    handleCommit,
+    drawerWidth,
+    splitterProps: {
+      placement,
+      viewportWidth,
+      width: drawerWidth,
+      minWidth: min,
+      maxWidth: max,
+      onResize: (nextWidth: number) => {
+        if (open) setDraggedWidth(nextWidth);
+      },
+      onResizeEnd: handleResizeEnd,
+    },
   };
 }
