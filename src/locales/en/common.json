@@ -22,6 +22,9 @@
     "label": "Settings"
   },
   "selected-items-counter": {
+    "selected-on-page": "On this page",
+    "clear-selection": "Clear selection",
+    "select-page": "Select all rows on this page",
     "selected": "Selected"
   },
   "query-builder": {

@@ -1,11 +1,13 @@
-import { useLayoutEffect } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
+
+import { PageSelectionSummary } from "../../selected-items-counter/ui/page-selection-summary";
 
 import { FastTableToolbarButtons } from "./fast-table-toolbar-buttons";
 import { useFastTableToolbarModel, useFastTableToolbarStore } from "./fast-table-toolbar-context";
 
 import "./fast-table-toolbar.css";
 
-export function FastTableToolbar() {
+export function FastTableToolbar({ children }: { children?: ReactNode }) {
   const store = useFastTableToolbarStore();
   const model = useFastTableToolbarModel();
 
@@ -17,13 +19,19 @@ export function FastTableToolbar() {
     return () => store.releaseExternalToolbar();
   }, [store]);
 
-  if (!store || !model) {
+  if (!model && !children) {
     return null;
   }
 
   return (
-    <div className="fast-table-toolbar">
-      <FastTableToolbarButtons {...model} />
-    </div>
+    <>
+      {model?.selection && <PageSelectionSummary {...model.selection} />}
+      {(children || model?.refresh || model?.showColumnControls) && (
+        <div className="fast-table-toolbar">
+          {children}
+          {model && <FastTableToolbarButtons {...model} />}
+        </div>
+      )}
+    </>
   );
 }

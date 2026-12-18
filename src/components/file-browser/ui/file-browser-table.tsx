@@ -151,6 +151,7 @@ export function FileBrowserTable({
       <FastTable.Listed
         tableId={tableId}
         enableColumnSettings={false}
+        showSelectionSummary={false}
         useVirtualScroll
         enableDynamicRowHeight={false}
         estimatedRowHeight={FILE_BROWSER_VIRTUAL_ROW_HEIGHT}
@@ -163,7 +164,6 @@ export function FileBrowserTable({
         getRowId={(row) => row.id}
         rowSelection={isSelectionEnabled ? rowSelection : undefined}
         onRowSelectionChange={onRowSelectionChange}
-        enableRowSelectionShortcuts={isSelectionEnabled}
         onRowClick={onItemClick}
         isRowClickable={isItemClickable}
         locale={{ empty: labels.empty }}

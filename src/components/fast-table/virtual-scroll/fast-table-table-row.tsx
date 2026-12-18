@@ -88,6 +88,15 @@ function FastTableTableRowInner<DataType>({
         tabIndex={isClickable ? 0 : undefined}
         className={className}
         style={rowHeight !== undefined ? { height: rowHeight } : undefined}
+        onMouseDown={(event) => {
+          if (
+            onRowModifierClick &&
+            (event.ctrlKey || event.metaKey) &&
+            !shouldPreventRowClick(event.target as HTMLElement, event.currentTarget)
+          ) {
+            event.preventDefault();
+          }
+        }}
         onClick={(event) => {
           const target = event.target as HTMLElement;
           if (shouldPreventRowClick(target, event.currentTarget)) {

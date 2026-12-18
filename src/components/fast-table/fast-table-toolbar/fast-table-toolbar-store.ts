@@ -1,3 +1,4 @@
+import type { PageSelectionSummaryProps } from "../../selected-items-counter/ui/page-selection-summary";
 import type { ColumnSettingsPanelProps } from "../column-settings/column-settings-panel";
 
 export type FastTableToolbarLocale = {
@@ -18,6 +19,7 @@ export type FastTableToolbarModel = {
   onResetColumnWidths: () => void;
   columnSettings?: Omit<ColumnSettingsPanelProps, "locale" | "onClose">;
   refresh?: FastTableToolbarRefresh;
+  selection?: PageSelectionSummaryProps;
 };
 
 export type FastTableToolbarOwner = symbol;
@@ -46,6 +48,7 @@ function isSameModel(a: FastTableToolbarModel, b: FastTableToolbarModel): boolea
     a.canResetColumnWidths === b.canResetColumnWidths &&
     a.onResetColumnWidths === b.onResetColumnWidths &&
     a.columnSettings === b.columnSettings &&
+    a.selection === b.selection &&
     isSameRefresh(a.refresh, b.refresh)
   );
 }

@@ -22,6 +22,9 @@
     "label": "Настройки"
   },
   "selected-items-counter": {
+    "selected-on-page": "На странице",
+    "clear-selection": "Снять выделение",
+    "select-page": "Выбрать все строки на странице",
     "selected": "Выбрано"
   },
   "query-builder": {

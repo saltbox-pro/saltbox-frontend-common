@@ -17,6 +17,7 @@ import {
   type MouseEvent,
   type ReactElement,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -37,16 +38,15 @@ import { FastTableInlineToolbar } from "../fast-table-toolbar/fast-table-inline-
 import { usePublishFastTableToolbar } from "../fast-table-toolbar/use-publish-fast-table-toolbar";
 import { formatFastTableTotal } from "../fast-table-total";
 import { useColumnLayout } from "../hooks/use-column-layout";
-import { useColumnMove } from "../hooks/use-column-move";
 import { useColumnSizing } from "../hooks/use-column-sizing";
 import { type FastTableLocaleOverrides, useFastTableLocale } from "../hooks/use-fast-table-locale";
+import { useFastTableSelection } from "../hooks/use-fast-table-selection";
 import { useFastTableTokenStyle } from "../hooks/use-fast-table-token-style";
 import { useFastTableViewLayout } from "../hooks/use-fast-table-view-layout";
 import {
   FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
   type FastTableVirtualScrollOptions,
 } from "../hooks/use-fast-table-virtualization";
-import { useRowSelectionShortcuts } from "../hooks/use-row-selection-shortcuts";
 import { useStableLeafColumnIds } from "../hooks/use-stable-leaf-column-ids";
 import type { CellActionLinkComponent } from "../types";
 import { applyColumnResizeDefaults } from "../utils/apply-column-resize-defaults";
@@ -55,7 +55,6 @@ import {
   type GetRowGroupKey,
 } from "../utils/build-grouped-row-class-names";
 import { buildResizeColumnConstraintsById } from "../utils/column";
-import { buildColumnSettingsItems } from "../utils/column-layout";
 import {
   createClampedColumnSizingChange,
   resolveResizeColumnIds,
@@ -74,7 +73,9 @@ export type FastTablePaginatedProps<DataType> = FastTableVirtualScrollOptions & 
   isLoading?: boolean;
   activeRowId?: string | null;
   pagination: PaginationState;
+  paginationMode?: "server" | "local";
   sorting?: SortingState;
+  scrollResetKey?: unknown;
   onLazyLoad: (pagination: PaginationState, sorting: SortingState) => void;
   onRowClick?: (
     item: DataType,
@@ -84,6 +85,7 @@ export type FastTablePaginatedProps<DataType> = FastTableVirtualScrollOptions & 
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   rowSelection?: RowSelectionState;
   enableRowSelectionShortcuts?: boolean;
+  showSelectionSummary?: boolean;
   locale?: FastTableLocaleOverrides;
   forceExpandAll?: boolean;
   renderSubComponent?: (props: { row: Row<DataType> }) => ReactElement;
@@ -129,13 +131,16 @@ function FastTablePaginatedContent<DataType>({
   isLoading = false,
   activeRowId,
   pagination,
+  paginationMode = "server",
   sorting,
+  scrollResetKey,
   onLazyLoad,
   onRowClick,
   getRowId,
   onRowSelectionChange,
   rowSelection,
-  enableRowSelectionShortcuts = false,
+  enableRowSelectionShortcuts,
+  showSelectionSummary,
   locale,
   useVirtualScroll = false,
   overscan = FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
@@ -162,6 +167,29 @@ function FastTablePaginatedContent<DataType>({
   const { stableIsLoading, stableData } = useStableLoading(isLoading, data, {
     delay: 0,
   });
+  const pageKey = JSON.stringify([
+    pagination.pageIndex,
+    pagination.pageSize,
+    sorting?.map(({ id, desc }) => [id, desc]) ?? [],
+  ]);
+  const displayedPage = useRef({ data: stableData, pageKey, scrollResetKey });
+  const rowsPending = isLoading || stableData !== data;
+  const pageFailed = paginationMode === "server" && loader?.status === "error";
+
+  useLayoutEffect(() => {
+    const previous = displayedPage.current;
+    const changed =
+      previous.pageKey !== pageKey || !Object.is(previous.scrollResetKey, scrollResetKey);
+    const container = tableContainerRef.current;
+    // После ошибки перехода пагинатор уже новый, а строки ещё от предыдущей страницы.
+    const staleRows = pageFailed && changed && stableData.length > 0;
+    container?.toggleAttribute("inert", rowsPending || staleRows);
+    if (rowsPending || pageFailed || previous.data === stableData) return;
+
+    displayedPage.current = { data: stableData, pageKey, scrollResetKey };
+    if (changed && container) container.scrollTop = 0;
+  }, [rowsPending, pageFailed, stableData, pageKey, scrollResetKey]);
+
   const { onExpandedChange, expanded } = useExpanded({ forceExpandAll });
   const {
     columnSizing,
@@ -204,11 +232,6 @@ function FastTablePaginatedContent<DataType>({
         : onColumnSizingChange,
     [enableColumnSettings, onColumnSizingChange, resizeColumnIds, resizeConstraintsById]
   );
-
-  const rowSelectionShortcuts = useRowSelectionShortcuts<DataType>({
-    enabled: enableRowSelectionShortcuts && onRowSelectionChange != null,
-    containerRef: tableContainerRef,
-  });
 
   const table = useReactTable({
     columns: resizeColumns,
@@ -264,7 +287,12 @@ function FastTablePaginatedContent<DataType>({
     manualPagination: true,
     rowCount: total,
   });
-  rowSelectionShortcuts.tableRef.current = table;
+
+  const { onRowModifierClick, selection } = useFastTableSelection({
+    table,
+    enableRowSelectionShortcuts,
+    showSelectionSummary,
+  });
 
   const rows = table.getRowModel().rows;
   const leafColumns = table.getVisibleLeafColumns();
@@ -311,46 +339,16 @@ function FastTablePaginatedContent<DataType>({
   const tableLocale = useFastTableLocale(locale);
   const fastTableTokenStyle = useFastTableTokenStyle();
 
-  const columnSettings = useMemo(
-    () => ({
-      items: buildColumnSettingsItems(allLeafColumns),
-      onApply: applyColumnLayout,
-    }),
-    [allLeafColumns, applyColumnLayout]
-  );
-
-  const refresh = useMemo(
-    () => (onRefresh ? { onRefresh, isLoading: !!isLoading } : undefined),
-    [onRefresh, isLoading]
-  );
-
-  const toolbarModel = useMemo(
-    () => ({
-      locale: tableLocale,
-      showColumnControls: enableColumnSettings,
-      canResetColumnWidths: hasPersistedSizing,
-      onResetColumnWidths: resetColumnSizing,
-      columnSettings,
-      refresh,
-    }),
-    [
-      tableLocale,
-      enableColumnSettings,
-      hasPersistedSizing,
-      resetColumnSizing,
-      columnSettings,
-      refresh,
-    ]
-  );
-
-  const shouldRenderInlineToolbar = usePublishFastTableToolbar(
-    enableColumnSettings || !!onRefresh,
-    toolbarModel
-  );
-
-  const { canMoveColumn, moveColumn } = useColumnMove({
-    items: columnSettings.items,
+  const { inlineToolbar, canMoveColumn, moveColumn } = usePublishFastTableToolbar({
+    columns: allLeafColumns,
     onApply: applyColumnLayout,
+    onRefresh,
+    isLoading,
+    locale: tableLocale,
+    showColumnControls: enableColumnSettings,
+    canResetColumnWidths: hasPersistedSizing,
+    onResetColumnWidths: resetColumnSizing,
+    selection,
   });
 
   const showTotal: PaginationProps["showTotal"] = (pageTotal) =>
@@ -401,7 +399,7 @@ function FastTablePaginatedContent<DataType>({
           isResizingColumn={isResizingColumn}
           actionLinkComponent={actionLinkComponent}
           onRowClick={onRowClick}
-          onRowModifierClick={rowSelectionShortcuts.onRowModifierClick}
+          onRowModifierClick={onRowModifierClick}
           renderSubComponent={renderSubComponent}
         />
       );
@@ -448,7 +446,7 @@ function FastTablePaginatedContent<DataType>({
       }`}
       style={fastTableTokenStyle}
     >
-      {shouldRenderInlineToolbar && <FastTableInlineToolbar model={toolbarModel} />}
+      {inlineToolbar && <FastTableInlineToolbar model={inlineToolbar} />}
       <FastTableRefreshAlert loader={loader} />
       <Spin
         wrapperClassName="fast-table-spinner-wrapper"
@@ -464,8 +462,8 @@ function FastTablePaginatedContent<DataType>({
                 locale={tableLocale}
                 hasTrailingColumn={colGroupModel.hasTrailingColumn}
                 onPrepareColumnResize={prepareColumnResize}
-                canMoveColumn={enableColumnSettings ? canMoveColumn : undefined}
-                onMoveColumn={enableColumnSettings ? moveColumn : undefined}
+                canMoveColumn={canMoveColumn}
+                onMoveColumn={moveColumn}
               />
             </thead>
             <tbody ref={bodyRef}>
@@ -491,7 +489,7 @@ function FastTablePaginatedContent<DataType>({
                   estimatedRowHeight={estimatedRowHeight}
                   enableDynamicRowHeight={enableDynamicRowHeight}
                   onRowClick={onRowClick}
-                  onRowModifierClick={rowSelectionShortcuts.onRowModifierClick}
+                  onRowModifierClick={onRowModifierClick}
                   isRowClickable={isRowClickable}
                   getRowClassName={getRowClassNames}
                   renderSubComponent={renderSubComponent}

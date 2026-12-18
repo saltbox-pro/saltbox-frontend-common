@@ -38,20 +38,18 @@ import { FastTableInlineToolbar } from "../fast-table-toolbar/fast-table-inline-
 import { usePublishFastTableToolbar } from "../fast-table-toolbar/use-publish-fast-table-toolbar";
 import { FastTableTotalBar } from "../fast-table-total";
 import { useColumnLayout } from "../hooks/use-column-layout";
-import { useColumnMove } from "../hooks/use-column-move";
 import { useColumnSizing } from "../hooks/use-column-sizing";
 import { type FastTableLocaleOverrides, useFastTableLocale } from "../hooks/use-fast-table-locale";
+import { useFastTableSelection } from "../hooks/use-fast-table-selection";
 import { useFastTableTokenStyle } from "../hooks/use-fast-table-token-style";
 import { useFastTableViewLayout } from "../hooks/use-fast-table-view-layout";
 import {
   FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
   type FastTableVirtualScrollOptions,
 } from "../hooks/use-fast-table-virtualization";
-import { useRowSelectionShortcuts } from "../hooks/use-row-selection-shortcuts";
 import { useStableLeafColumnIds } from "../hooks/use-stable-leaf-column-ids";
 import { applyColumnResizeDefaults } from "../utils/apply-column-resize-defaults";
 import { buildResizeColumnConstraintsById } from "../utils/column";
-import { buildColumnSettingsItems } from "../utils/column-layout";
 import {
   createClampedColumnSizingChange,
   resolveResizeColumnIds,
@@ -90,6 +88,7 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   onRowSelectionChange?: OnChangeFn<RowSelectionState>;
   rowSelection?: RowSelectionState;
   enableRowSelectionShortcuts?: boolean;
+  showSelectionSummary?: boolean;
   locale?: FastTableLocaleOverrides;
   bodyRef?: RefObject<HTMLTableSectionElement>;
   tableId: string;
@@ -152,7 +151,8 @@ function FastTableListedContent<DataType>({
   bodyRef,
   onRowSelectionChange,
   rowSelection,
-  enableRowSelectionShortcuts = false,
+  enableRowSelectionShortcuts,
+  showSelectionSummary,
   tableId,
   defaultHiddenColumnIds,
   enableColumnSettings = true,
@@ -224,11 +224,6 @@ function FastTableListedContent<DataType>({
     [enableColumnSettings, onColumnSizingChange, resizeColumnIds, resizeConstraintsById]
   );
 
-  const rowSelectionShortcuts = useRowSelectionShortcuts<DataType>({
-    enabled: enableRowSelectionShortcuts && onRowSelectionChange != null,
-    containerRef: tableContainerRef,
-  });
-
   const table = useReactTable({
     columns: resizeColumns,
     data,
@@ -257,7 +252,12 @@ function FastTableListedContent<DataType>({
     enableColumnResizing: enableColumnSettings,
     columnResizeMode: "onChange",
   });
-  rowSelectionShortcuts.tableRef.current = table;
+
+  const { onRowModifierClick, selection } = useFastTableSelection({
+    table,
+    enableRowSelectionShortcuts,
+    showSelectionSummary,
+  });
 
   const rows = table.getRowModel().rows;
   const leafColumns = table.getVisibleLeafColumns();
@@ -304,46 +304,16 @@ function FastTableListedContent<DataType>({
       row.getIsSelected() && "fast-table-row-selected"
     ) || undefined;
 
-  const columnSettings = useMemo(
-    () => ({
-      items: buildColumnSettingsItems(allLeafColumns),
-      onApply: applyColumnLayout,
-    }),
-    [allLeafColumns, applyColumnLayout]
-  );
-
-  const refresh = useMemo(
-    () => (onRefresh ? { onRefresh, isLoading: !!isLoading } : undefined),
-    [onRefresh, isLoading]
-  );
-
-  const toolbarModel = useMemo(
-    () => ({
-      locale: tableLocale,
-      showColumnControls: enableColumnSettings,
-      canResetColumnWidths: hasPersistedSizing,
-      onResetColumnWidths: resetColumnSizing,
-      columnSettings,
-      refresh,
-    }),
-    [
-      tableLocale,
-      enableColumnSettings,
-      hasPersistedSizing,
-      resetColumnSizing,
-      columnSettings,
-      refresh,
-    ]
-  );
-
-  const shouldRenderInlineToolbar = usePublishFastTableToolbar(
-    enableColumnSettings || !!onRefresh,
-    toolbarModel
-  );
-
-  const { canMoveColumn, moveColumn } = useColumnMove({
-    items: columnSettings.items,
+  const { inlineToolbar, canMoveColumn, moveColumn } = usePublishFastTableToolbar({
+    columns: allLeafColumns,
     onApply: applyColumnLayout,
+    onRefresh,
+    isLoading,
+    locale: tableLocale,
+    showColumnControls: enableColumnSettings,
+    canResetColumnWidths: hasPersistedSizing,
+    onResetColumnWidths: resetColumnSizing,
+    selection,
   });
 
   const renderTableRows = () => {
@@ -363,7 +333,7 @@ function FastTableListedContent<DataType>({
           leafColumnIdsKey={leafColumnIdsKey}
           isResizingColumn={isResizingColumn}
           onRowClick={onRowClick}
-          onRowModifierClick={rowSelectionShortcuts.onRowModifierClick}
+          onRowModifierClick={onRowModifierClick}
           renderSubComponent={renderSubComponent}
           treeIndentSize={effectiveTreeIndentSize}
           showInlineTreeExpander={effectiveShowTreeExpander}
@@ -419,7 +389,7 @@ function FastTableListedContent<DataType>({
       )}
       style={fastTableTokenStyle}
     >
-      {shouldRenderInlineToolbar && <FastTableInlineToolbar model={toolbarModel} />}
+      {inlineToolbar && <FastTableInlineToolbar model={inlineToolbar} />}
       <FastTableRefreshAlert loader={loader} />
       <div className="fast-table-wrapper" ref={tableContainerRef}>
         <table className={wrapHeaders ? "fast-table-wrap-headers" : undefined} style={tableStyle}>
@@ -430,8 +400,8 @@ function FastTableListedContent<DataType>({
               locale={tableLocale}
               hasTrailingColumn={colGroupModel.hasTrailingColumn}
               onPrepareColumnResize={prepareColumnResize}
-              canMoveColumn={enableColumnSettings ? canMoveColumn : undefined}
-              onMoveColumn={enableColumnSettings ? moveColumn : undefined}
+              canMoveColumn={canMoveColumn}
+              onMoveColumn={moveColumn}
             />
           </thead>
           <tbody ref={bodyRef}>
@@ -447,7 +417,7 @@ function FastTableListedContent<DataType>({
                 estimatedRowHeight={estimatedRowHeight}
                 enableDynamicRowHeight={enableDynamicRowHeight}
                 onRowClick={onRowClick}
-                onRowModifierClick={rowSelectionShortcuts.onRowModifierClick}
+                onRowModifierClick={onRowModifierClick}
                 isRowClickable={isRowClickable}
                 getRowClassName={getRowClassNames}
                 renderSubComponent={renderSubComponent}
