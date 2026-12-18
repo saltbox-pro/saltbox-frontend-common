@@ -136,7 +136,9 @@ export function useProcessNoticeHost(
           <ProcessNoticeDescription
             notice={notice}
             onNavigate={onNavigate}
-            onSecondaryAction={() => noticesRef.current.get(key)?.footer?.secondaryAction?.onClick()}
+            onSecondaryAction={() =>
+              noticesRef.current.get(key)?.footer?.secondaryAction?.onClick()
+            }
           />
         ),
         placement: "bottomRight",
