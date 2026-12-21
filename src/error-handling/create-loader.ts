@@ -36,8 +36,13 @@ export interface UnhandledLoadErrorEventDetail {
 interface LoaderOptions<Args extends unknown[], T> {
   /** Может вернуть undefined, если API-клиент ещё не инициализирован (нет токена/env). */
   run: (...args: Args) => Promise<T> | undefined;
-  /** Вызывается внутри mobx-action — runInAction не нужен. */
-  onSuccess?: (data: T, ...args: Args) => void;
+  /**
+   * Вызывается внутри mobx-action — runInAction не нужен.
+   * NoInfer на всей сигнатуре: колбэк не должен участвовать в выводе Args. Иначе
+   * непроаннотированный параметр onSuccess (response) сбивает Args в [] и run перестаёт
+   * принимать аргументы. NoInfer только на rest-параметре не работает — ломает присваивание.
+   */
+  onSuccess?: NoInfer<(data: T, ...args: Args) => void>;
 }
 
 export class Loader<Args extends unknown[], T> implements LoadSource {
@@ -168,7 +173,7 @@ export function createLoader<Args extends unknown[], T>(
 
 interface KeyedLoaderOptions<K, Args extends unknown[], T> {
   run: (key: K, ...args: Args) => Promise<T> | undefined;
-  onSuccess?: (data: T, key: K, ...args: Args) => void;
+  onSuccess?: NoInfer<(data: T, key: K, ...args: Args) => void>;
 }
 
 /** Заглушка для ключей, по которым загрузка ещё не запускалась. */

@@ -83,7 +83,14 @@ export * from "./utils/localized-text";
 export * from "./utils/move-item";
 
 export * from "./interfaces/locales";
+export {
+  APP_LANG_STORAGE_KEY,
+  detectInitialLang,
+  detectLang,
+  normalizeLang,
+} from "./i18n/detect-lang";
 export * from "./interfaces/ui-events";
+export * from "./interfaces/host-contract";
 
 export * from "./hooks/useUiCleanupEvent";
 export * from "./hooks/useFocusOnOpenChange";

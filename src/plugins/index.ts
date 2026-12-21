@@ -17,4 +17,4 @@ export type { MinionsActionContext, MinionsActionPlugin } from "./actions/minion
 
 export type { MinionDetailTabPlugin } from "./tabs/minion-detail";
 
-export type { MinionsTaskModalCreatePlugin, PluginsStoreApi } from "./registry";
+export type { MinionsTaskModalCreatePlugin, PluginsStoreApi, SharedParcelPlugin } from "./registry";

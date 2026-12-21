@@ -7,6 +7,9 @@ export type JobsJobModalCreatePlugin = ParcelPlugin;
 export type MinionsTaskModalCreatePlugin = ParcelPlugin;
 export type MinionsPageActionsButtonPlugin = ParcelPlugin;
 
+/** Parcel, который core отдаёт другим модулям; `wrapWith` передаётся в `<Parcel>`. */
+export type SharedParcelPlugin = ParcelPlugin & { wrapWith?: string };
+
 export type PluginSlotRegistry = {
   "minion.detail.actions": MinionDetailActionPlugin;
   "minions.actions": MinionsActionPlugin;
@@ -15,6 +18,9 @@ export type PluginSlotRegistry = {
   "jobs.jobmodal.create": JobsJobModalCreatePlugin;
   "minions.taskmodal.create": MinionsTaskModalCreatePlugin;
   "minions.pageactionsbuttons": MinionsPageActionsButtonPlugin;
+  "minions.details-drawer": SharedParcelPlugin;
+  "jobs.open-related": SharedParcelPlugin;
+  "jobs.job-return-output": SharedParcelPlugin;
 };
 
 export type PluginsManifest = {

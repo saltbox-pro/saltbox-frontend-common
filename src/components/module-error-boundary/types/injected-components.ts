@@ -1,13 +1,20 @@
-import type { ComponentType, ReactElement, ReactNode } from "react";
+import type { Component, ComponentType, FunctionComponent, ReactElement, ReactNode } from "react";
 
 export type InjectedRouteErrorBoundaryProps = {
   children?: ReactNode;
-  resetKeys?: readonly unknown[];
-  fallbackRender?: (props: { error: unknown; resetErrorBoundary: () => void }) => ReactNode;
+  resetKeys?: unknown[];
+  fallbackRender: (props: { error: unknown; resetErrorBoundary: () => void }) => ReactNode;
   onError?: (error: unknown, info: { componentStack?: string | null }) => void;
 };
 
-export type InjectedRouteErrorBoundary = ComponentType<InjectedRouteErrorBoundaryProps>;
+/**
+ * Конструктор принимает InjectedRouteErrorBoundaryProps контравариантно,
+ * поэтому классовые ErrorBoundary с union-пропсами (например, из react-error-boundary)
+ * присваиваются без зависимости common от конкретной библиотеки.
+ */
+export type InjectedRouteErrorBoundary =
+  | FunctionComponent<InjectedRouteErrorBoundaryProps>
+  | (new (props: InjectedRouteErrorBoundaryProps) => Component<unknown, unknown>);
 
 export type InjectedRouteProps = {
   key?: string | number;

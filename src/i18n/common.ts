@@ -6,12 +6,7 @@ import ruCommon from "../locales/ru/common.json";
 
 import { detectLang, isLocaleStorageKey, LOCALE_CHANGE_EVENT, normalizeLang } from "./detect-lang";
 
-export {
-  APP_LANG_STORAGE_KEY,
-  detectLang,
-  I18NEXT_LANG_STORAGE_KEY,
-  LOCALE_CHANGE_EVENT,
-} from "./detect-lang";
+export { APP_LANG_STORAGE_KEY, detectLang, LOCALE_CHANGE_EVENT } from "./detect-lang";
 
 const getByPath = (obj: unknown, path: string): unknown => {
   const parts = path.split(".");
