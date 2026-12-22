@@ -17,6 +17,7 @@ import { renderFastTableTableCells } from "./fast-table-cells";
 type FastTableTableRowProps<DataType> = {
   row: Row<DataType>;
   className?: string;
+  isCurrent?: boolean;
   isClickable: boolean;
   isExpanded: boolean;
   visibleColumnCount: number;
@@ -32,11 +33,13 @@ type FastTableTableRowProps<DataType> = {
   renderSubComponent?: (props: { row: Row<DataType> }) => ReactElement;
   treeIndentSize?: number;
   showInlineTreeExpander?: boolean;
+  lastChildByParent?: ReadonlyMap<string, string>;
 };
 
 function FastTableTableRowInner<DataType>({
   row,
   className,
+  isCurrent,
   isClickable,
   isExpanded,
   visibleColumnCount,
@@ -50,6 +53,7 @@ function FastTableTableRowInner<DataType>({
   renderSubComponent,
   treeIndentSize = 0,
   showInlineTreeExpander = false,
+  lastChildByParent,
 }: FastTableTableRowProps<DataType>) {
   const mainRowRef = useRef<HTMLTableRowElement | null>(null);
   const expandedRowRef = useRef<HTMLTableRowElement | null>(null);
@@ -83,6 +87,7 @@ function FastTableTableRowInner<DataType>({
     <Fragment>
       <tr
         data-index={virtualIndex}
+        aria-current={isCurrent || undefined}
         ref={setMainRowRef}
         role={isClickable ? "button" : undefined}
         tabIndex={isClickable ? 0 : undefined}
@@ -130,6 +135,7 @@ function FastTableTableRowInner<DataType>({
           actionLinkComponent,
           treeIndentSize,
           showInlineTreeExpander,
+          lastChildByParent,
         })}
         {fullWidthColumnCount > visibleColumnCount && <td aria-hidden />}
       </tr>

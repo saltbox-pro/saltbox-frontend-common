@@ -14,6 +14,8 @@ export function useFastTableTokenStyle(): CSSProperties {
 
     return {
       "--fast-table-border-color": token.colorBorderSecondary,
+      "--fast-table-tree-line-color": token.colorBorder,
+      "--fast-table-sticky-row-bg": background,
       "--fast-table-header-bg": toSolid(token.colorFillAlter, background),
       "--fast-table-header-color": token.colorTextHeading,
       "--fast-table-row-hover-bg": toSolid(token.colorFillAlter, background),

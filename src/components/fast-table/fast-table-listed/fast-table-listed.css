@@ -9,15 +9,15 @@
 
 .fast-table-expander-spacer {
   display: inline-block;
-  width: 24px;
-  height: 24px;
+  width: var(--fast-table-expander-size);
+  height: var(--fast-table-expander-size);
   flex-shrink: 0;
 }
 
 .fast-table-expander-button {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: var(--fast-table-expander-size);
+  height: var(--fast-table-expander-size);
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -35,6 +35,71 @@
 .fast-table-tree-cell-inner > .cell-content {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.fast-table td[data-tree-lines] {
+  position: relative;
+}
+
+.fast-table-tree-lines {
+  position: absolute;
+  /* Ось корня проходит через центр его кнопки раскрытия. */
+  left: calc(var(--fast-table-cell-padding-inline) + var(--fast-table-expander-size) / 2);
+  top: 0;
+  bottom: -1px;
+  pointer-events: none;
+  color: var(--fast-table-tree-line-color, #d9d9d9);
+}
+
+/* В последней строке смещение за границу ячейки может вызвать лишнюю прокрутку. */
+.fast-table tbody > tr:last-child > td > .fast-table-tree-lines {
+  bottom: 0;
+}
+
+.fast-table-tree-guide,
+.fast-table-tree-branch,
+.fast-table-tree-stem {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid;
+}
+
+.fast-table-tree-stem {
+  top: calc(50% + var(--fast-table-expander-icon-size) / 2);
+}
+
+/* Ветка листа доходит до содержимого за местом кнопки раскрытия. */
+.fast-table-tree-branch::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: calc(var(--fast-table-expander-size) / -2);
+  top: 50%;
+  border-top: 1px solid;
+}
+
+.fast-table-tree-branch[data-last] {
+  bottom: 50%;
+}
+
+.fast-table-tree-branch[data-last]::after {
+  top: 100%;
+}
+
+.fast-table-tree-branch[data-expandable]::after {
+  right: calc(var(--fast-table-expander-icon-size) / 2);
+}
+
+.fast-table table > tbody > tr.fast-table-context-row > td {
+  position: sticky;
+  top: var(--fast-table-header-height, 0);
+  z-index: 1;
+  background-color: var(--fast-table-sticky-row-bg);
+}
+
+.fast-table-context-row .fast-table-expander-spacer {
+  display: none;
 }
 
 .fast-table-wrapper {
@@ -82,7 +147,7 @@
   border: none;
   border-right: 1px solid var(--fast-table-border-color);
   border-bottom: 1px solid var(--fast-table-border-color);
-  padding: 8px 12px;
+  padding: 8px var(--fast-table-cell-padding-inline);
   min-width: 0;
   max-width: 100%;
   background-color: var(--fast-table-row-bg, transparent);

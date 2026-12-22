@@ -23,6 +23,7 @@ type UseFastTableViewLayoutArgs<DataType> = {
   seedColumnSizingFromPixels: (pixelSizing: ColumnSizingState, replace?: boolean) => void;
   syncColumnSizingToColumns: (columnIds: string[]) => void;
   useVirtualScroll: boolean;
+  hasContextRow?: boolean;
   rows: Array<Row<DataType>>;
   overscan?: number;
   estimatedRowHeight?: number;
@@ -45,6 +46,7 @@ export function useFastTableViewLayout<DataType>({
   seedColumnSizingFromPixels,
   syncColumnSizingToColumns,
   useVirtualScroll,
+  hasContextRow,
   rows,
   overscan,
   estimatedRowHeight,
@@ -82,6 +84,7 @@ export function useFastTableViewLayout<DataType>({
 
   const { headerHeight, rowVirtualizer } = useFastTableVirtualization({
     enabled: useVirtualScroll,
+    hasContextRow,
     tableContainerRef,
     rows,
     overscan,

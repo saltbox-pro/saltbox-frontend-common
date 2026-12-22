@@ -16,6 +16,7 @@ export type FastTableVirtualScrollOptions = {
 
 export type UseFastTableVirtualizationOptions<DataType> = {
   enabled: boolean;
+  hasContextRow?: boolean;
   tableContainerRef: RefObject<HTMLElement | null>;
   rows: Array<Row<DataType>>;
   overscan?: number;
@@ -25,6 +26,7 @@ export type UseFastTableVirtualizationOptions<DataType> = {
 
 export function useFastTableVirtualization<DataType>({
   enabled,
+  hasContextRow,
   tableContainerRef,
   rows,
   overscan = FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
@@ -47,22 +49,29 @@ export function useFastTableVirtualization<DataType>({
 
     let resizeObserver: ResizeObserver | undefined;
     let observedThead: Element | undefined;
+    let observedContextRow: Element | undefined;
 
     const measureThead = (thead: Element) => {
-      const height = thead.getBoundingClientRect().height;
+      const theadHeight = thead.getBoundingClientRect().height;
+      // Закреплённая строка контекста встаёт сразу под заголовком.
+      table.style.setProperty("--fast-table-header-height", `${theadHeight}px`);
+      const height = theadHeight + (observedContextRow?.getBoundingClientRect().height ?? 0);
       setHeaderHeight((prev) => (prev === height ? prev : height));
     };
 
     const bindThead = () => {
       const thead = table.querySelector("thead");
       if (!thead) return;
-      // ResizeObserver owns size updates; MutationObserver only rebinds when <thead> is replaced.
-      if (thead === observedThead) return;
+      const contextRow = hasContextRow ? table.tBodies[0]?.rows[0] : undefined;
+      // ResizeObserver owns size updates; MutationObserver only rebinds when <thead> or the context row is replaced.
+      if (thead === observedThead && contextRow === observedContextRow) return;
 
       resizeObserver?.disconnect();
       observedThead = thead;
+      observedContextRow = contextRow;
       measureThead(thead);
       resizeObserver = new ResizeObserver(() => measureThead(thead));
+      if (contextRow) resizeObserver.observe(contextRow);
       resizeObserver.observe(thead);
     };
 
@@ -72,12 +81,16 @@ export function useFastTableVirtualization<DataType>({
       bindThead();
     });
     mutationObserver.observe(table, { childList: true });
+    if (hasContextRow && table.tBodies[0]) {
+      mutationObserver.observe(table.tBodies[0], { childList: true });
+    }
 
     return () => {
       mutationObserver.disconnect();
       resizeObserver?.disconnect();
+      table.style.removeProperty("--fast-table-header-height");
     };
-  }, [enabled, tableContainerRef]);
+  }, [enabled, tableContainerRef, hasContextRow]);
 
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
@@ -103,6 +116,8 @@ export function useFastTableVirtualization<DataType>({
     measureElement: measureVirtualRowElement,
     overscan,
     scrollMargin: headerHeight,
+    // Центр видимой области под закреплённым заголовком смещён вниз на половину его высоты.
+    scrollPaddingStart: headerHeight / 2,
   });
 
   return {

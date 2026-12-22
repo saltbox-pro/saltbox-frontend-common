@@ -15,10 +15,12 @@ import {
 import { Empty, Flex, Spin } from "antd";
 import clsx from "clsx";
 import {
+  type AriaAttributes,
   type KeyboardEvent,
   type MouseEvent,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -49,6 +51,7 @@ import {
 } from "../hooks/use-fast-table-virtualization";
 import { useStableLeafColumnIds } from "../hooks/use-stable-leaf-column-ids";
 import { applyColumnResizeDefaults } from "../utils/apply-column-resize-defaults";
+import { centerVirtualRow } from "../utils/center-virtual-row";
 import { buildResizeColumnConstraintsById } from "../utils/column";
 import {
   createClampedColumnSizingChange,
@@ -72,7 +75,13 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   getSubRows?: (originalRow: DataType) => DataType[] | undefined;
   treeIndentSize?: number;
   showTreeExpander?: boolean;
+  /** Connect rows in the inline tree column. Off by default. */
+  showTreeLines?: boolean;
   activeRowId?: string | null;
+  /** Keep the first row mounted outside the virtual window and pin it under the header. */
+  keepFirstRowMounted?: boolean;
+  /** Center the active virtual row when its position changes. */
+  centerActiveRow?: boolean;
   isRowActive?: (item: DataType) => boolean;
   onRowClick?: (
     item: DataType,
@@ -90,6 +99,7 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   enableRowSelectionShortcuts?: boolean;
   showSelectionSummary?: boolean;
   locale?: FastTableLocaleOverrides;
+  tableAria?: AriaAttributes;
   bodyRef?: RefObject<HTMLTableSectionElement>;
   tableId: string;
   defaultHiddenColumnIds?: string[];
@@ -138,7 +148,10 @@ function FastTableListedContent<DataType>({
   getSubRows,
   treeIndentSize,
   showTreeExpander,
+  showTreeLines = false,
   activeRowId,
+  keepFirstRowMounted = false,
+  centerActiveRow = false,
   isRowActive,
   onRowClick,
   isRowClickable,
@@ -148,6 +161,7 @@ function FastTableListedContent<DataType>({
   onSortingChange,
   getRowId,
   locale,
+  tableAria,
   bodyRef,
   onRowSelectionChange,
   rowSelection,
@@ -260,6 +274,15 @@ function FastTableListedContent<DataType>({
   });
 
   const rows = table.getRowModel().rows;
+  const lastChildByParent = useMemo(() => {
+    if (!showTreeLines || !effectiveShowTreeExpander || effectiveTreeIndentSize <= 0) return;
+    // Учитываем фильтрацию и сортировку до того, как виртуализатор ограничит набор строк.
+    const lastChildren = new Map<string, string>();
+    for (const row of rows) {
+      if (row.parentId != null) lastChildren.set(row.parentId, row.id);
+    }
+    return lastChildren;
+  }, [rows, showTreeLines, effectiveShowTreeExpander, effectiveTreeIndentSize]);
   const leafColumns = table.getVisibleLeafColumns();
   const allLeafColumns = table.getAllLeafColumns();
   const { leafColumnIds, leafColumnIdsKey } = useStableLeafColumnIds(leafColumns);
@@ -267,6 +290,9 @@ function FastTableListedContent<DataType>({
   const visibleColumnCount = leafColumnIds.length;
   const isResizingColumn = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
+  const shouldRenderVirtualRows = useVirtualScroll && !isEmpty && !isLoading && rows.length > 0;
+  const hasContextRow = shouldRenderVirtualRows && keepFirstRowMounted;
+  const virtualRows = useMemo(() => (hasContextRow ? rows.slice(1) : rows), [hasContextRow, rows]);
   const {
     prepareColumnResize,
     headerHeight,
@@ -290,13 +316,23 @@ function FastTableListedContent<DataType>({
     seedColumnSizingFromPixels,
     syncColumnSizingToColumns,
     useVirtualScroll,
-    rows,
+    hasContextRow,
+    rows: virtualRows,
     overscan,
     estimatedRowHeight,
     estimatedExpandedRowHeight,
   });
 
-  const shouldRenderVirtualRows = useVirtualScroll && !isEmpty && !isLoading && rows.length > 0;
+  const activeIndex =
+    shouldRenderVirtualRows && centerActiveRow && activeRowId != null
+      ? virtualRows.findIndex((row) => row.id === activeRowId)
+      : -1;
+  const viewportHeight = rowVirtualizer.scrollRect?.height;
+  useLayoutEffect(() => {
+    if (activeIndex >= 0 && viewportHeight && headerHeight) {
+      return centerVirtualRow(rowVirtualizer, activeIndex);
+    }
+  }, [activeIndex, activeRowId, viewportHeight, headerHeight, rowVirtualizer]);
 
   const getRowClassNames = (row: Row<DataType>) =>
     clsx(
@@ -316,8 +352,8 @@ function FastTableListedContent<DataType>({
     selection,
   });
 
-  const renderTableRows = () => {
-    return rows.map((row) => {
+  const renderTableRows = (items = rows, rowClassName?: string) => {
+    return items.map((row) => {
       const isClickable = Boolean(
         onRowClick && (isRowClickable == null || isRowClickable(row.original))
       );
@@ -325,7 +361,8 @@ function FastTableListedContent<DataType>({
         <FastTableTableRow
           key={`${row.id}-group-row`}
           row={row}
-          className={getRowClassNames(row)}
+          isCurrent={row.id === activeRowId}
+          className={clsx(getRowClassNames(row), rowClassName) || undefined}
           isClickable={isClickable}
           isExpanded={row.getIsExpanded()}
           visibleColumnCount={visibleColumnCount}
@@ -337,6 +374,7 @@ function FastTableListedContent<DataType>({
           renderSubComponent={renderSubComponent}
           treeIndentSize={effectiveTreeIndentSize}
           showInlineTreeExpander={effectiveShowTreeExpander}
+          lastChildByParent={lastChildByParent}
         />
       );
     });
@@ -392,7 +430,11 @@ function FastTableListedContent<DataType>({
       {inlineToolbar && <FastTableInlineToolbar model={inlineToolbar} />}
       <FastTableRefreshAlert loader={loader} />
       <div className="fast-table-wrapper" ref={tableContainerRef}>
-        <table className={wrapHeaders ? "fast-table-wrap-headers" : undefined} style={tableStyle}>
+        <table
+          {...tableAria}
+          className={wrapHeaders ? "fast-table-wrap-headers" : undefined}
+          style={tableStyle}
+        >
           <FastTableColGroup {...colGroupModel} />
           <thead>
             <FastTableHeader
@@ -405,10 +447,14 @@ function FastTableListedContent<DataType>({
             />
           </thead>
           <tbody ref={bodyRef}>
+            {hasContextRow && renderTableRows(rows.slice(0, 1), "fast-table-context-row")}
             {shouldRenderVirtualRows && (
               <FastTableVirtualBody
-                rows={rows}
+                rows={virtualRows}
+                activeRowId={activeRowId}
                 rowVirtualizer={rowVirtualizer}
+                virtualItems={rowVirtualizer.getVirtualItems()}
+                totalSize={rowVirtualizer.getTotalSize()}
                 headerHeight={headerHeight}
                 visibleColumnCount={visibleColumnCount}
                 fullWidthColumnCount={fullWidthColumnCount}
@@ -423,6 +469,7 @@ function FastTableListedContent<DataType>({
                 renderSubComponent={renderSubComponent}
                 treeIndentSize={effectiveTreeIndentSize}
                 showInlineTreeExpander={effectiveShowTreeExpander}
+                lastChildByParent={lastChildByParent}
               />
             )}
             {!shouldRenderVirtualRows && renderTableRows()}

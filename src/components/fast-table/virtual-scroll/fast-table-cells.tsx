@@ -12,8 +12,7 @@ import { getColumnCellStyle, resolveCellTitle } from "../utils/column";
 import { getSortedColumnClassName } from "../utils/column-sort";
 
 import { FastTableCellValue } from "./fast-table-cell-value";
-
-const DEFAULT_CELL_PADDING_LEFT_PX = 12;
+import { FastTableTreeLines } from "./fast-table-tree-lines";
 
 const TREE_SERVICE_COLUMN_IDS = new Set([
   FAST_TABLE_EXPANDER_COLUMN_ID,
@@ -92,7 +91,7 @@ function withTreeDepthPadding(
 ): CSSProperties {
   return {
     ...baseStyle,
-    paddingLeft: DEFAULT_CELL_PADDING_LEFT_PX + depthPadding,
+    paddingLeft: `calc(var(--fast-table-cell-padding-inline) + ${depthPadding}px)`,
   };
 }
 
@@ -102,12 +101,14 @@ export function renderFastTableTableCells<DataType>({
   actionLinkComponent,
   treeIndentSize = 0,
   showInlineTreeExpander = false,
+  lastChildByParent,
 }: {
   row: Row<DataType>;
   visibleColumnCount: number;
   actionLinkComponent?: CellActionLinkComponent;
   treeIndentSize?: number;
   showInlineTreeExpander?: boolean;
+  lastChildByParent?: ReadonlyMap<string, string>;
 }) {
   const cells = row.getVisibleCells();
   const treeIndentColumnIndex = getTreeIndentColumnIndex(cells);
@@ -118,14 +119,23 @@ export function renderFastTableTableCells<DataType>({
     const isTreeIndentColumn = treeIndentSize > 0 && index === treeIndentColumnIndex;
     const depthPadding = isTreeIndentColumn && row.depth > 0 ? row.depth * treeIndentSize : 0;
     const isInlineTreeCell = showInlineTreeExpander && isTreeIndentColumn;
+    const drawLines = isInlineTreeCell && lastChildByParent !== undefined;
     const content = renderFastTableCellContent({ row, cell, actionLinkComponent });
 
     return (
       <td
         key={cell.id}
+        data-tree-lines={drawLines ? "" : undefined}
         className={getFastTableCellClassName(cell, meta, visibleColumnCount)}
         style={depthPadding > 0 ? withTreeDepthPadding(baseStyle, depthPadding) : baseStyle}
       >
+        {drawLines && (
+          <FastTableTreeLines
+            row={row}
+            indentSize={treeIndentSize}
+            lastChildByParent={lastChildByParent}
+          />
+        )}
         {isInlineTreeCell ? wrapWithInlineTreeExpander(row, content) : content}
       </td>
     );

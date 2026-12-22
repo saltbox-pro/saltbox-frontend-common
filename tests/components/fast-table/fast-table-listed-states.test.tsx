@@ -11,7 +11,7 @@ import {
 
 afterEach(cleanup);
 
-type Row = { id: string };
+type Row = { id: string; children?: Row[] };
 
 const columnHelper = createColumnHelper<Row>();
 const columns = [columnHelper.accessor("id", { header: "ID" })];
@@ -31,6 +31,18 @@ const getBodyRowClassNames = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("tbody tr")).map((row) => row.className);
 
 describe("FastTableListed states", () => {
+  it("labels the table and identifies the current row by ID", () => {
+    const view = renderListed({
+      data: [{ id: "a" }, { id: "b" }],
+      getRowId: (row) => row.id,
+      activeRowId: "b",
+      tableAria: { "aria-label": "Preview", "aria-live": "polite" },
+    });
+
+    expect(view.getByRole("table", { name: "Preview" }).getAttribute("aria-live")).toBe("polite");
+    expect(view.getByRole("row", { current: true }).textContent).toBe("b");
+  });
+
   it("hides default columns in both headers and rows", () => {
     const { container } = renderListed({
       columns: [
@@ -76,6 +88,108 @@ describe("FastTableListed states", () => {
 
     expect(container.querySelector(".fast-table.fast-table-compact-loader")).not.toBeNull();
     expect(container.querySelector("table.fast-table-wrap-headers")).not.toBeNull();
+  });
+});
+
+describe("FastTableListed tree lines", () => {
+  const tree = {
+    data: [
+      {
+        id: "root",
+        children: [
+          { id: "a", children: [{ id: "a1" }] },
+          { id: "b", children: [{ id: "b1" }] },
+        ],
+      },
+      { id: "single" },
+    ],
+    getRowId: (row: Row) => row.id,
+    getSubRows: (row: Row) => row.children,
+    forceExpandAll: true,
+  };
+
+  it("updates the virtual window without updating the table during a child render", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+    const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    const error = vi.spyOn(console, "error");
+    try {
+      const view = renderListed({
+        ...tree,
+        useVirtualScroll: true,
+        keepFirstRowMounted: true,
+        activeRowId: "a1",
+      });
+      expect(view.getByRole("row", { current: true }).textContent).toContain("a1");
+      const [contextRow] = view.container.querySelectorAll("tbody tr");
+      expect(contextRow.className).toContain("fast-table-context-row");
+      expect(contextRow.textContent).toContain("root");
+      const button = view.getByText("a").closest("td")?.querySelector("button");
+      if (!button) throw new Error("Missing expander");
+      fireEvent.click(button);
+      expect(view.queryByText("a1")).toBeNull();
+      expect(view.getByText("root")).toBeTruthy();
+      expect(
+        error.mock.calls.some(([message]) => String(message).includes("Cannot update a component"))
+      ).toBe(false);
+    } finally {
+      error.mockRestore();
+      height.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps tree lines optional and limited to the inline expander", () => {
+    const view = renderListed(tree);
+    expect(view.getByText("a1")).toBeTruthy();
+    expect(view.container.querySelector("[data-tree-lines]")).toBeNull();
+    view.unmount();
+    const custom = renderListed({ ...tree, showTreeLines: true, showTreeExpander: false });
+    expect(custom.container.querySelector("[data-tree-lines]")).toBeNull();
+  });
+
+  it("connects only siblings in the same tree and skips the selection column", () => {
+    const view = renderListed({
+      ...tree,
+      showTreeLines: true,
+      columns: [createSelectColumn<Row>(), ...columns],
+    });
+    const cell = (id: string) => view.getByText(id).closest("td");
+    expect(view.container.querySelector("tbody td:first-child[data-tree-lines]")).toBeNull();
+    expect(cell("root")?.querySelector(".fast-table-tree-stem")).not.toBeNull();
+    expect(cell("single")?.querySelector(".fast-table-tree-lines")).toBeNull();
+    expect(cell("a")?.querySelector(".fast-table-tree-branch[data-last]")).toBeNull();
+    expect(cell("a1")?.querySelectorAll(".fast-table-tree-guide")).toHaveLength(1);
+    expect(cell("b")?.querySelector(".fast-table-tree-branch[data-last]")).not.toBeNull();
+    expect(cell("b1")?.querySelector(".fast-table-tree-guide")).toBeNull();
+  });
+
+  it("ends branches in sorted display order and removes the stem on collapse", () => {
+    const view = renderListed({
+      ...tree,
+      showTreeLines: true,
+      sorting: [{ id: "id", desc: true }],
+    });
+    const branch = view.getByText("b").closest("td");
+    expect(branch?.querySelector(".fast-table-tree-stem")).not.toBeNull();
+    expect(
+      view.getByText("b1").closest("td")?.querySelectorAll(".fast-table-tree-guide")
+    ).toHaveLength(1);
+    expect(
+      view.getByText("a").closest("td")?.querySelector(".fast-table-tree-branch[data-last]")
+    ).not.toBeNull();
+    const button = branch?.querySelector("button");
+    if (!button) throw new Error("Missing expander");
+    fireEvent.click(button);
+    expect(view.queryByText("b1")).toBeNull();
+    expect(branch?.querySelector(".fast-table-tree-stem")).toBeNull();
+    expect(branch?.querySelector(".fast-table-tree-branch")).not.toBeNull();
   });
 });
 

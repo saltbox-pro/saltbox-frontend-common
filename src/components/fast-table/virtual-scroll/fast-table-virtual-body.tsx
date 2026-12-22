@@ -1,5 +1,5 @@
 import type { Row } from "@tanstack/react-table";
-import type { Virtualizer } from "@tanstack/react-virtual";
+import type { VirtualItem, Virtualizer } from "@tanstack/react-virtual";
 import { Fragment, type ReactElement, type ReactNode } from "react";
 
 import type {
@@ -15,7 +15,11 @@ import "./fast-table-virtual-scroll.css";
 
 export type FastTableVirtualBodyProps<DataType> = {
   rows: Array<Row<DataType>>;
+  activeRowId?: string | null;
   rowVirtualizer: Virtualizer<HTMLElement, Element>;
+  // Чтение измерений может обновить владельца useVirtualizer. Получаем их до рендера тела.
+  virtualItems: VirtualItem[];
+  totalSize: number;
   headerHeight: number;
   visibleColumnCount: number;
   fullWidthColumnCount: number;
@@ -31,11 +35,15 @@ export type FastTableVirtualBodyProps<DataType> = {
   actionLinkComponent?: CellActionLinkComponent;
   treeIndentSize?: number;
   showInlineTreeExpander?: boolean;
+  lastChildByParent?: ReadonlyMap<string, string>;
 };
 
 export function FastTableVirtualBody<DataType>({
   rows,
+  activeRowId,
   rowVirtualizer,
+  virtualItems,
+  totalSize,
   headerHeight,
   visibleColumnCount,
   fullWidthColumnCount,
@@ -51,20 +59,20 @@ export function FastTableVirtualBody<DataType>({
   actionLinkComponent,
   treeIndentSize = 0,
   showInlineTreeExpander = false,
+  lastChildByParent,
 }: FastTableVirtualBodyProps<DataType>): ReactNode {
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  if (virtualRows.length === 0) return null;
+  if (virtualItems.length === 0) return null;
 
-  const firstRow = virtualRows[0];
-  const lastRow = virtualRows[virtualRows.length - 1];
+  const firstRow = virtualItems[0];
+  const lastRow = virtualItems[virtualItems.length - 1];
   const paddingTop = Math.max(0, firstRow.start - headerHeight);
   // getTotalSize() excludes scrollMargin (the header), while item offsets include it.
-  const paddingBottom = Math.max(0, rowVirtualizer.getTotalSize() + headerHeight - lastRow.end);
+  const paddingBottom = Math.max(0, totalSize + headerHeight - lastRow.end);
 
   return (
     <>
       <VirtualSizeSpacer colSpan={fullWidthColumnCount} height={paddingTop} />
-      {virtualRows.map((virtualRow) => {
+      {virtualItems.map((virtualRow) => {
         const row = rows[virtualRow.index];
         if (!row) return null;
 
@@ -93,6 +101,7 @@ export function FastTableVirtualBody<DataType>({
             )}
             <FastTableTableRow
               row={row}
+              isCurrent={row.id === activeRowId}
               className={className || undefined}
               isClickable={isClickable}
               isExpanded={isExpanded}
@@ -109,6 +118,7 @@ export function FastTableVirtualBody<DataType>({
               renderSubComponent={renderSubComponent}
               treeIndentSize={treeIndentSize}
               showInlineTreeExpander={showInlineTreeExpander}
+              lastChildByParent={lastChildByParent}
             />
           </Fragment>
         );

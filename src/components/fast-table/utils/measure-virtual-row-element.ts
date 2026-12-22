@@ -14,5 +14,6 @@ export function measureVirtualRowElement(
     ? next.getBoundingClientRect().height
     : 0;
 
-  return Math.round(mainHeight + expandedHeight);
+  // Округление каждой строки накапливает погрешность в общей высоте таблицы.
+  return mainHeight + expandedHeight;
 }

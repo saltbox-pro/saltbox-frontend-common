@@ -481,6 +481,8 @@ function FastTablePaginatedContent<DataType>({
                 <FastTableVirtualBody
                   rows={rows}
                   rowVirtualizer={rowVirtualizer}
+                  virtualItems={rowVirtualizer.getVirtualItems()}
+                  totalSize={rowVirtualizer.getTotalSize()}
                   headerHeight={headerHeight}
                   visibleColumnCount={visibleColumnCount}
                   fullWidthColumnCount={fullWidthColumnCount}

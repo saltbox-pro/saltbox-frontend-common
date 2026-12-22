@@ -10,4 +10,8 @@
   --fast-table-row-active-bg: #f5f8ff;
   --fast-table-row-selected-bg: #f9fbff;
   --fast-table-compact-loader-height: 24px;
+  --fast-table-sticky-row-bg: #fff;
+  --fast-table-cell-padding-inline: 12px;
+  --fast-table-expander-size: 24px;
+  --fast-table-expander-icon-size: 16px;
 }
