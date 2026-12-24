@@ -10,8 +10,6 @@
 .fast-table-wrapper {
   flex: 1;
   overflow: auto;
-  /* Резервирует место под скроллбар, чтобы его появление не сужало колонки. */
-  scrollbar-gutter: stable;
 }
 
 .fast-table .fast-table-spinner-wrapper.fast-table-spinner-wrapper {

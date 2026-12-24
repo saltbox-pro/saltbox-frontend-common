@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from "react";
  *
  * @param isLoading - Current loading state from the parent component
  * @param data - Data to be synchronized with the loading state
- * @param options.delay - Delay in milliseconds before showing the loading state (default: 200ms)
- * @param options.minDuration - Minimum duration in milliseconds to show loading state once displayed (default: 300ms)
+ * @param options.delay - Delay in milliseconds before showing the loading state (default: 0ms)
+ * @param options.minDuration - Minimum duration in milliseconds to show loading state once displayed (default: 150ms)
  * @returns stableIsLoading - Stable loading state that prevents flickering for fast operations
  * @returns stableData - Data synchronized with loading state to prevent showing stale content
  *
@@ -36,7 +36,7 @@ export function useStableLoading<DataType>(
   data?: DataType,
   options: { delay?: number; minDuration?: number } = {}
 ) {
-  const { delay = 200, minDuration = 300 } = options;
+  const { delay = 0, minDuration = 150 } = options;
 
   const [stableIsLoading, setStableIsLoading] = useState(false);
   const [stableData, setStableData] = useState<DataType>(data);

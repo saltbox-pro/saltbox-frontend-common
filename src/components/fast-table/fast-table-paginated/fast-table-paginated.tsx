@@ -164,9 +164,7 @@ function FastTablePaginatedContent<DataType>({
 }: FastTablePaginatedProps<DataType>) {
   useLoaderBinding(loader);
   const tableContainerRef = useRef<HTMLDivElement>(null);
-  const { stableIsLoading, stableData } = useStableLoading(isLoading, data, {
-    delay: 0,
-  });
+  const { stableIsLoading, stableData } = useStableLoading(isLoading, data);
   const pageKey = JSON.stringify([
     pagination.pageIndex,
     pagination.pageSize,

@@ -187,9 +187,7 @@ function FastTableListedContent<DataType>({
 }: FastTableListedProps<DataType>) {
   useLoaderBinding(loader);
   const tableContainerRef = useRef<HTMLDivElement>(null);
-  const { stableIsLoading, stableData } = useStableLoading(Boolean(isLoading), data, {
-    delay: 0,
-  });
+  const { stableIsLoading, stableData } = useStableLoading(Boolean(isLoading), data);
   const rowsPending = Boolean(isLoading) || stableData !== data;
   const scrollKeys = useMemo(() => [scrollResetKey], [scrollResetKey]);
 
