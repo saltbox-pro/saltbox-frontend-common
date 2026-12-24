@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createColumnHelper } from "@tanstack/react-table";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createSelectColumn } from "../../../src/components/fast-table/column-presets/select-column";
@@ -8,6 +8,7 @@ import {
   FastTableListed,
   type FastTableListedProps,
 } from "../../../src/components/fast-table/fast-table-listed/fast-table-listed";
+import type { LoadSource } from "../../../src/error-handling/create-loader";
 
 afterEach(cleanup);
 
@@ -59,10 +60,21 @@ describe("FastTableListed states", () => {
     expect(container.textContent).not.toContain("Hidden value");
   });
 
-  it("shows only the loading row while an empty table is loading", () => {
+  it("shows the spinner over an empty table while it is loading", async () => {
     const { container } = renderListed({ isEmpty: true, isLoading: true });
 
+    await waitFor(() =>
+      expect(container.querySelector(".fast-table-spinner.ant-spin-spinning")).not.toBeNull()
+    );
     expect(getBodyRowClassNames(container)).toEqual(["loading-state-row"]);
+    expect(container.querySelector(".fast-table.loading")).not.toBeNull();
+  });
+
+  it("keeps the displayed rows unstretched while they are refreshed", () => {
+    const { container } = renderListed({ data: [{ id: "job-1" }], isLoading: true });
+
+    expect(getBodyRowClassNames(container)).not.toContain("loading-state-row");
+    expect(container.querySelector(".fast-table.loading")).toBeNull();
   });
 
   it("shows the empty state once loading is finished", () => {
@@ -88,6 +100,79 @@ describe("FastTableListed states", () => {
 
     expect(container.querySelector(".fast-table.fast-table-compact-loader")).not.toBeNull();
     expect(container.querySelector("table.fast-table-wrap-headers")).not.toBeNull();
+  });
+});
+
+describe("FastTableListed scroll position", () => {
+  const rows = [{ id: "job-1" }];
+  const nextRows = [{ id: "job-2" }];
+  const failed: LoadSource = {
+    status: "error",
+    isLoading: false,
+    isInitialLoad: false,
+    error: { status: 500, kind: "server", raw: null },
+    bind: vi.fn(),
+    unbind: vi.fn(),
+    retry: vi.fn(),
+  };
+
+  function renderPage(options: Partial<FastTableListedProps<Row>> = {}) {
+    const page = (changes: Partial<FastTableListedProps<Row>> = {}) => (
+      <FastTableListed<Row>
+        tableId="test-fast-table-listed"
+        columns={columns}
+        data={rows}
+        enableColumnSettings={false}
+        hideFooter
+        scrollResetKey="page-1"
+        {...options}
+        {...changes}
+      />
+    );
+    const view = render(page());
+    const wrapper = view.getByRole("table").parentElement;
+    if (!wrapper) throw new Error("Missing table wrapper");
+    wrapper.scrollTop = 500;
+    wrapper.scrollLeft = 120;
+    const update = (changes: Partial<FastTableListedProps<Row>>) => view.rerender(page(changes));
+    return { view, wrapper, update };
+  }
+
+  it("resets only vertical scroll after rows for a new key are displayed", () => {
+    const { view, wrapper, update } = renderPage();
+    update({ scrollResetKey: "page-2", isLoading: true });
+    expect(wrapper.scrollTop).toBe(500);
+    update({ scrollResetKey: "page-2", data: nextRows });
+    expect(view.getByText("job-2")).toBeTruthy();
+    expect(wrapper.scrollTop).toBe(0);
+    expect(wrapper.scrollLeft).toBe(120);
+  });
+
+  it.each([
+    { name: "without a key", options: { scrollResetKey: undefined }, changes: {} },
+    { name: "with the same key", options: {}, changes: { scrollResetKey: "page-1" } },
+  ])("preserves scroll on data updates $name", ({ options, changes }) => {
+    const { wrapper, update } = renderPage(options);
+    update({ ...changes, data: nextRows });
+    expect(wrapper.scrollTop).toBe(500);
+  });
+
+  it("does not block rows while loading or after a failed request", () => {
+    const { wrapper, update } = renderPage();
+    update({ scrollResetKey: "page-2", isLoading: true });
+    expect(wrapper.hasAttribute("inert")).toBe(false);
+    update({ scrollResetKey: "page-2", loader: failed, data: [...rows] });
+    expect(wrapper.hasAttribute("inert")).toBe(false);
+  });
+
+  it("keeps the previous rows in place on error and resets on successful retry", () => {
+    const { wrapper, update } = renderPage();
+    update({ scrollResetKey: "page-2", isLoading: true });
+    update({ scrollResetKey: "page-2", loader: failed, data: [...rows] });
+    expect(wrapper.scrollTop).toBe(500);
+    update({ scrollResetKey: "page-2", isLoading: true });
+    update({ scrollResetKey: "page-2", data: nextRows });
+    expect(wrapper.scrollTop).toBe(0);
   });
 });
 

@@ -12,7 +12,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Empty, Flex, Spin } from "antd";
+import { Empty, Spin } from "antd";
 import clsx from "clsx";
 import {
   type AriaAttributes,
@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useStableLoading } from "saltbox-common/utils/table-utils";
 
 import type { LoadSource } from "../../../error-handling/create-loader";
 import { TableErrorBoundary } from "../../module-error-boundary/boundaries/table-error-boundary";
@@ -49,6 +50,7 @@ import {
   FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
   type FastTableVirtualScrollOptions,
 } from "../hooks/use-fast-table-virtualization";
+import { useScrollResetOnRowsChange } from "../hooks/use-scroll-reset-on-rows-change";
 import { useStableLeafColumnIds } from "../hooks/use-stable-leaf-column-ids";
 import { applyColumnResizeDefaults } from "../utils/apply-column-resize-defaults";
 import { centerVirtualRow } from "../utils/center-virtual-row";
@@ -72,6 +74,8 @@ export type FastTableListedProps<DataType> = FastTableVirtualScrollOptions & {
   hideFooter?: boolean;
   forceExpandAll?: boolean;
   expandResetKey?: string | number | null;
+  /** Reset vertical scroll once rows for a new key are displayed. */
+  scrollResetKey?: unknown;
   getSubRows?: (originalRow: DataType) => DataType[] | undefined;
   treeIndentSize?: number;
   showTreeExpander?: boolean;
@@ -145,6 +149,7 @@ function FastTableListedContent<DataType>({
   hideFooter,
   forceExpandAll,
   expandResetKey,
+  scrollResetKey,
   getSubRows,
   treeIndentSize,
   showTreeExpander,
@@ -182,6 +187,21 @@ function FastTableListedContent<DataType>({
 }: FastTableListedProps<DataType>) {
   useLoaderBinding(loader);
   const tableContainerRef = useRef<HTMLDivElement>(null);
+  const { stableIsLoading, stableData } = useStableLoading(Boolean(isLoading), data, {
+    delay: 0,
+  });
+  const rowsPending = Boolean(isLoading) || stableData !== data;
+  const scrollKeys = useMemo(() => [scrollResetKey], [scrollResetKey]);
+
+  useScrollResetOnRowsChange({
+    containerRef: tableContainerRef,
+    data: stableData,
+    keys: scrollKeys,
+    pending: rowsPending,
+    failed: loader?.status === "error",
+    blockStaleRows: false,
+  });
+
   const tableLocale = useFastTableLocale(locale);
   const fastTableTokenStyle = useFastTableTokenStyle();
   const isTreeMode = getSubRows != null;
@@ -240,7 +260,7 @@ function FastTableListedContent<DataType>({
 
   const table = useReactTable({
     columns: resizeColumns,
-    data,
+    data: stableData,
     getRowId,
     getSubRows,
     getCoreRowModel: getCoreRowModel<DataType>(),
@@ -390,18 +410,6 @@ function FastTableListedContent<DataType>({
     );
   };
 
-  const renderLoadingState = () => {
-    return (
-      <tr className="loading-state-row">
-        <td colSpan={fullWidthColumnCount}>
-          <Flex justify="center" align="center" className="fast-table-loader">
-            <Spin />
-          </Flex>
-        </td>
-      </tr>
-    );
-  };
-
   const renderTableFooter = () => {
     if (total === undefined) {
       return (
@@ -414,12 +422,14 @@ function FastTableListedContent<DataType>({
     return <FastTableTotalBar label={tableLocale.total} total={total} />;
   };
 
+  const showLoadingPlaceholder = (Boolean(isLoading) || stableIsLoading) && rows.length === 0;
+
   return (
     <div
       className={clsx(
         "fast-table",
         isEmpty && "empty",
-        isLoading && "loading",
+        showLoadingPlaceholder && "loading",
         useVirtualScroll && "virtual-scroll",
         enableColumnSettings && "has-column-resize",
         isResizingColumn && "is-column-resizing",
@@ -429,65 +439,78 @@ function FastTableListedContent<DataType>({
     >
       {inlineToolbar && <FastTableInlineToolbar model={inlineToolbar} />}
       <FastTableRefreshAlert loader={loader} />
-      <div className="fast-table-wrapper" ref={tableContainerRef}>
-        <table
-          {...tableAria}
-          className={wrapHeaders ? "fast-table-wrap-headers" : undefined}
-          style={tableStyle}
-        >
-          <FastTableColGroup {...colGroupModel} />
-          <thead>
-            <FastTableHeader
-              table={table}
-              locale={tableLocale}
-              hasTrailingColumn={colGroupModel.hasTrailingColumn}
-              onPrepareColumnResize={prepareColumnResize}
-              canMoveColumn={canMoveColumn}
-              onMoveColumn={moveColumn}
-            />
-          </thead>
-          <tbody ref={bodyRef}>
-            {hasContextRow && renderTableRows(rows.slice(0, 1), "fast-table-context-row")}
-            {shouldRenderVirtualRows && (
-              <FastTableVirtualBody
-                rows={virtualRows}
-                activeRowId={activeRowId}
-                rowVirtualizer={rowVirtualizer}
-                virtualItems={rowVirtualizer.getVirtualItems()}
-                totalSize={rowVirtualizer.getTotalSize()}
-                headerHeight={headerHeight}
-                visibleColumnCount={visibleColumnCount}
-                fullWidthColumnCount={fullWidthColumnCount}
-                leafColumnIdsKey={leafColumnIdsKey}
-                isResizingColumn={isResizingColumn}
-                estimatedRowHeight={estimatedRowHeight}
-                enableDynamicRowHeight={enableDynamicRowHeight}
-                onRowClick={onRowClick}
-                onRowModifierClick={onRowModifierClick}
-                isRowClickable={isRowClickable}
-                getRowClassName={getRowClassNames}
-                renderSubComponent={renderSubComponent}
-                treeIndentSize={effectiveTreeIndentSize}
-                showInlineTreeExpander={effectiveShowTreeExpander}
-                lastChildByParent={lastChildByParent}
+      <Spin
+        wrapperClassName="fast-table-spinner-wrapper"
+        className="fast-table-spinner"
+        spinning={stableIsLoading}
+      >
+        <div className="fast-table-wrapper" ref={tableContainerRef}>
+          <table
+            {...tableAria}
+            className={wrapHeaders ? "fast-table-wrap-headers" : undefined}
+            style={tableStyle}
+          >
+            <FastTableColGroup {...colGroupModel} />
+            <thead>
+              <FastTableHeader
+                table={table}
+                locale={tableLocale}
+                hasTrailingColumn={colGroupModel.hasTrailingColumn}
+                onPrepareColumnResize={prepareColumnResize}
+                canMoveColumn={canMoveColumn}
+                onMoveColumn={moveColumn}
               />
-            )}
-            {!shouldRenderVirtualRows && renderTableRows()}
-            {isEmpty &&
-              !isLoading &&
-              (loader ? (
-                <FastTableBodyFallback
-                  loader={loader}
-                  colSpan={fullWidthColumnCount}
-                  emptyDescription={tableLocale.empty}
+            </thead>
+            <tbody ref={bodyRef}>
+              {hasContextRow && renderTableRows(rows.slice(0, 1), "fast-table-context-row")}
+              {shouldRenderVirtualRows && (
+                <FastTableVirtualBody
+                  rows={virtualRows}
+                  activeRowId={activeRowId}
+                  rowVirtualizer={rowVirtualizer}
+                  virtualItems={rowVirtualizer.getVirtualItems()}
+                  totalSize={rowVirtualizer.getTotalSize()}
+                  headerHeight={headerHeight}
+                  visibleColumnCount={visibleColumnCount}
+                  fullWidthColumnCount={fullWidthColumnCount}
+                  leafColumnIdsKey={leafColumnIdsKey}
+                  isResizingColumn={isResizingColumn}
+                  estimatedRowHeight={estimatedRowHeight}
+                  enableDynamicRowHeight={enableDynamicRowHeight}
+                  onRowClick={onRowClick}
+                  onRowModifierClick={onRowModifierClick}
+                  isRowClickable={isRowClickable}
+                  getRowClassName={getRowClassNames}
+                  renderSubComponent={renderSubComponent}
+                  treeIndentSize={effectiveTreeIndentSize}
+                  showInlineTreeExpander={effectiveShowTreeExpander}
+                  lastChildByParent={lastChildByParent}
                 />
-              ) : (
-                renderEmptyState()
-              ))}
-            {isLoading && renderLoadingState()}
-          </tbody>
-        </table>
-      </div>
+              )}
+              {!shouldRenderVirtualRows && renderTableRows()}
+              {isEmpty &&
+                !isLoading &&
+                !stableIsLoading &&
+                (loader ? (
+                  <FastTableBodyFallback
+                    loader={loader}
+                    colSpan={fullWidthColumnCount}
+                    emptyDescription={tableLocale.empty}
+                  />
+                ) : (
+                  renderEmptyState()
+                ))}
+              {showLoadingPlaceholder && (
+                <tr className="loading-state-row" aria-hidden="true">
+                  <td colSpan={fullWidthColumnCount}>
+                    <div className="fast-table-loading-placeholder" />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Spin>
       {!hideFooter && renderTableFooter()}
     </div>
   );

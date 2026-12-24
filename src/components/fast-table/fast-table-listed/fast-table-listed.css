@@ -7,6 +7,24 @@
   flex-direction: column;
 }
 
+.fast-table .fast-table-spinner-wrapper.fast-table-spinner-wrapper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fast-table .fast-table-spinner-wrapper .ant-spin-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.fast-table .fast-table-spinner-wrapper .fast-table-spinner {
+  max-height: 100%;
+}
+
 .fast-table-expander-spacer {
   display: inline-block;
   width: var(--fast-table-expander-size);
@@ -105,6 +123,8 @@
 .fast-table-wrapper {
   flex: 1;
   overflow: auto;
+  /* Резервирует место под скроллбар, чтобы его появление не сужало колонки. */
+  scrollbar-gutter: stable;
 }
 
 .fast-table table {
@@ -235,19 +255,10 @@
   width: 100%;
 }
 
-.fast-table-loader {
-  height: 200px;
-}
-
-.fast-table.fast-table-compact-loader.loading > .fast-table-wrapper > table {
+.fast-table.fast-table-compact-loader.loading .fast-table-wrapper > table {
   height: auto;
 }
 
-.fast-table-compact-loader
-  > .fast-table-wrapper
-  > table
-  > tbody
-  > .loading-state-row
-  .fast-table-loader {
+.fast-table-compact-loader .loading-state-row .fast-table-loading-placeholder {
   height: var(--fast-table-compact-loader-height);
 }

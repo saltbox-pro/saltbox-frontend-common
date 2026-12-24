@@ -17,7 +17,6 @@ import {
   type MouseEvent,
   type ReactElement,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -47,6 +46,7 @@ import {
   FAST_TABLE_VIRTUAL_DEFAULT_OVERSCAN,
   type FastTableVirtualScrollOptions,
 } from "../hooks/use-fast-table-virtualization";
+import { useScrollResetOnRowsChange } from "../hooks/use-scroll-reset-on-rows-change";
 import { useStableLeafColumnIds } from "../hooks/use-stable-leaf-column-ids";
 import type { CellActionLinkComponent } from "../types";
 import { applyColumnResizeDefaults } from "../utils/apply-column-resize-defaults";
@@ -172,23 +172,17 @@ function FastTablePaginatedContent<DataType>({
     pagination.pageSize,
     sorting?.map(({ id, desc }) => [id, desc]) ?? [],
   ]);
-  const displayedPage = useRef({ data: stableData, pageKey, scrollResetKey });
   const rowsPending = isLoading || stableData !== data;
   const pageFailed = paginationMode === "server" && loader?.status === "error";
+  const scrollKeys = useMemo(() => [pageKey, scrollResetKey], [pageKey, scrollResetKey]);
 
-  useLayoutEffect(() => {
-    const previous = displayedPage.current;
-    const changed =
-      previous.pageKey !== pageKey || !Object.is(previous.scrollResetKey, scrollResetKey);
-    const container = tableContainerRef.current;
-    // После ошибки перехода пагинатор уже новый, а строки ещё от предыдущей страницы.
-    const staleRows = pageFailed && changed && stableData.length > 0;
-    container?.toggleAttribute("inert", rowsPending || staleRows);
-    if (rowsPending || pageFailed || previous.data === stableData) return;
-
-    displayedPage.current = { data: stableData, pageKey, scrollResetKey };
-    if (changed && container) container.scrollTop = 0;
-  }, [rowsPending, pageFailed, stableData, pageKey, scrollResetKey]);
+  useScrollResetOnRowsChange({
+    containerRef: tableContainerRef,
+    data: stableData,
+    keys: scrollKeys,
+    pending: rowsPending,
+    failed: pageFailed,
+  });
 
   const { onExpandedChange, expanded } = useExpanded({ forceExpandAll });
   const {
@@ -437,9 +431,13 @@ function FastTablePaginatedContent<DataType>({
     );
   };
 
+  const showLoadingPlaceholder = (isLoading || stableIsLoading) && rows.length === 0;
+
   return (
     <div
       className={`fast-table ${shouldShowEmpty ? "empty" : ""} ${
+        showLoadingPlaceholder ? "loading" : ""
+      } ${
         useVirtualScroll ? "virtual-scroll" : ""
       } ${enableColumnSettings ? "has-column-resize" : ""} ${
         isResizingColumn ? "is-column-resizing" : ""
@@ -499,6 +497,11 @@ function FastTablePaginatedContent<DataType>({
                 />
               )}
               {!shouldRenderVirtualRows && !shouldShowEmpty && renderTableRows()}
+              {showLoadingPlaceholder && (
+                <tr className="loading-state-row" aria-hidden="true">
+                  <td colSpan={fullWidthColumnCount} />
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
