@@ -13,6 +13,7 @@ export function useFastTableTokenStyle(): CSSProperties {
     const background = token.colorBgContainer;
 
     return {
+      "--fast-table-action-size": `${token.controlHeightSM}px`,
       "--fast-table-border-color": token.colorBorderSecondary,
       "--fast-table-tree-line-color": token.colorBorder,
       "--fast-table-sticky-row-bg": background,

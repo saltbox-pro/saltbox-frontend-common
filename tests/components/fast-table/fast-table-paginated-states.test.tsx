@@ -40,6 +40,46 @@ const props = {
 };
 
 describe("FastTablePaginated states", () => {
+  it("updates the sort indicator and uses the latest handler with unchanged text headers", () => {
+    const view = render(<FastTablePaginated {...props} />);
+    const header = () => view.getByRole("columnheader");
+    expect(header().querySelector(".sort-icon-up.active")).not.toBeNull();
+
+    const onLazyLoad = vi.fn();
+    const descending = [{ id: "id", desc: true }];
+    view.rerender(<FastTablePaginated {...props} sorting={descending} />);
+    expect(header().querySelector(".sort-icon-down.active")).not.toBeNull();
+    view.rerender(<FastTablePaginated {...props} sorting={descending} onLazyLoad={onLazyLoad} />);
+    fireEvent.click(view.getByText("ID"));
+    expect(onLazyLoad).toHaveBeenCalledWith(props.pagination, []);
+
+    view.rerender(<FastTablePaginated {...props} sorting={[]} />);
+    expect(header().querySelector(".sort-icon.active")).toBeNull();
+  });
+
+  it("updates a page checkbox next to a text header when row selection changes", () => {
+    const mixedColumns = [createSelectColumn<Row>("page"), ...columns];
+    const page = {
+      ...props,
+      columns: mixedColumns,
+      data: [{ id: "a" }, { id: "b" }],
+      getRowId: (row: Row) => row.id,
+      onRowSelectionChange: vi.fn(),
+    };
+    const view = render(<FastTablePaginated {...page} rowSelection={{}} />);
+    const checkbox = () => {
+      const [header] = view.getAllByRole("checkbox");
+      if (!(header instanceof HTMLInputElement)) throw new Error("Missing header checkbox");
+      return header;
+    };
+    expect(checkbox().checked).toBe(false);
+    view.rerender(<FastTablePaginated {...page} rowSelection={{ a: true }} />);
+    expect(checkbox().indeterminate).toBe(true);
+    view.rerender(<FastTablePaginated {...page} rowSelection={{ a: true, b: true }} />);
+    expect(checkbox().indeterminate).toBe(false);
+    expect(checkbox().checked).toBe(true);
+  });
+
   it("hides default columns in both headers and rows", () => {
     const { container } = render(
       <FastTablePaginated<Row>
@@ -125,8 +165,10 @@ describe("FastTablePaginated scroll position", () => {
   it.each([
     { name: "refresh", change: {}, top: 500 },
     { name: "page change", change: secondPage, top: 0 },
-  ])("blocks stale rows and waits to scroll on $name", ({ change, top }) => {
+  ])("blocks stale rows until the minimum loading time elapses on $name", ({ change, top }) => {
     vi.useFakeTimers();
+    const minDuration = 125;
+    const responseTime = 50;
     const onRowSelectionChange = vi.fn();
     const { view, wrapper, update } = renderPage({
       columns: [createSelectColumn<Row>("page"), ...columns],
@@ -135,16 +177,19 @@ describe("FastTablePaginated scroll position", () => {
 
     update({ ...change, isLoading: true });
     act(() => {
-      vi.advanceTimersByTime(50);
+      vi.advanceTimersByTime(responseTime);
     });
     expect(wrapper.scrollTop).toBe(500);
     update({ ...change, data: nextRows });
+    act(() => {
+      vi.advanceTimersByTime(minDuration - responseTime - 1);
+    });
     expect(view.getByText("job-1")).toBeTruthy();
     expect(wrapper.scrollTop).toBe(500);
     expect(wrapper.hasAttribute("inert")).toBe(true);
 
     act(() => {
-      vi.advanceTimersByTime(300);
+      vi.advanceTimersByTime(1);
     });
     expect(view.getByText("job-2")).toBeTruthy();
     expect(wrapper.scrollTop).toBe(top);

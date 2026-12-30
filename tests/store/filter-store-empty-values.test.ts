@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
+import { autorun, onBecomeObserved } from "mobx";
 import type { OptionList, RuleGroupType } from "react-querybuilder";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PersistentFilterStore } from "../../src/store/persistent-filter-store";
 
@@ -18,6 +19,48 @@ const blankFilters: RuleGroupType = {
 afterEach(() => localStorage.clear());
 
 describe("FilterStore empty values", () => {
+  it("keeps empty queries stable without observing the schema when there are no rules", () => {
+    const store = new PersistentFilterStore();
+    const current = store.currentMongoDBQuery;
+    const applied = store.searchMongoDBQuery;
+    const onSchemaObserved = vi.fn();
+    const stopTracking = onBecomeObserved(store, "filterSchema", onSchemaObserved);
+    const dispose = autorun(() => [
+      store.activeFiltersCount,
+      store.currentMongoDBQuery,
+      store.searchMongoDBQuery,
+    ]);
+
+    try {
+      store.updateFilterSchema(fields);
+
+      expect(onSchemaObserved).not.toHaveBeenCalled();
+      expect(store.activeFiltersCount).toBe(0);
+      expect(store.currentMongoDBQuery).toBe(current);
+      expect(store.searchMongoDBQuery).toBe(applied);
+      expect(store.isSearchEnabled).toBe(false);
+    } finally {
+      dispose();
+      stopTracking();
+    }
+  });
+
+  it("keeps draft and applied queries independent when clearing the last rule", () => {
+    const store = new PersistentFilterStore(fields);
+    store.initializeByQuery({ "user.name": "Alex" });
+    store.handleFiltersChange({ combinator: "and", rules: [] });
+
+    expect(store.currentMongoDBQuery).toEqual({});
+    expect(store.searchMongoDBQuery).toEqual({ "user.name": { $regex: "(?i)^Alex$" } });
+    expect(store.activeFiltersCount).toBe(1);
+    expect(store.isSearchEnabled).toBe(true);
+
+    store.handleSearch();
+    expect(store.searchMongoDBQuery).toEqual({});
+    expect(store.activeFiltersCount).toBe(0);
+    expect(store.isSearchEnabled).toBe(false);
+  });
+
   it("does not enable search or count unapplied blank conditions", () => {
     const store = new PersistentFilterStore(fields);
     store.handleFiltersChange(blankFilters);

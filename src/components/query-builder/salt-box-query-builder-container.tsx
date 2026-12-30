@@ -1,6 +1,7 @@
 import { ClearOutlined, SearchOutlined } from "@ant-design/icons";
 import { QueryBuilderDnD } from "@react-querybuilder/dnd";
 import { Button, Flex, Spin, Switch, Typography } from "antd";
+import clsx from "clsx";
 import { toJS } from "mobx";
 import { observer } from "mobx-react-lite";
 import { FC, ReactElement, useEffect, useId, useMemo, useState } from "react";
@@ -198,8 +199,12 @@ const SaltBoxQueryBuilderContainerContent = observer((props: SaltBoxQueryBuilder
   const isFreeTextMode = enableFreeTextMode && filterStore.inputMode === "free-text";
 
   return (
-    <div className={`${styles.queryBuilderContainer} ${props.className ? props.className : ""}`}>
-      <Spin spinning={filterStore.isLoading}>
+    <Spin
+      spinning={filterStore.isLoading}
+      wrapperClassName={clsx(styles.queryBuilderContainer, props.className)}
+      style={{ maxHeight: "none" }}
+    >
+      <div inert={filterStore.isLoading}>
         {isFreeTextMode ? (
           <div className={styles.freeTextEditor}>
             <JsonEditorField
@@ -262,59 +267,59 @@ const SaltBoxQueryBuilderContainerContent = observer((props: SaltBoxQueryBuilder
             </QueryBuilderSaltBox>
           </QueryBuilderDnD>
         )}
-      </Spin>
-      {showActions && (
-        <Flex
-          justify={props.hideButtons ? "flex-end" : "space-between"}
-          align="center"
-          className={styles.actionsRow}
-        >
-          {!props.hideButtons && (
-            <Button
-              disabled={!filterStore.isSearchEnabled}
-              loading={props.searchLoading}
-              onClick={handleSearchClick}
-              icon={<SearchOutlined />}
-              type="primary"
-            >
-              {t("actions.search")}
-            </Button>
-          )}
-          <div className={styles.buttons}>
-            {enableFreeTextMode && (
-              <label className={styles.modeSwitch}>
-                <span>{t("query-builder.mode-free-text")}</span>
-                <Switch
-                  size="small"
-                  checked={filterStore.inputMode === "free-text"}
-                  onChange={(checked) => handleInputModeChange(checked ? "free-text" : "builder")}
-                />
-              </label>
-            )}
+        {showActions && (
+          <Flex
+            justify={props.hideButtons ? "flex-end" : "space-between"}
+            align="center"
+            className={styles.actionsRow}
+          >
             {!props.hideButtons && (
-              <>
-                {props.showCopyFilterButton && (
-                  <QueryBuilderCopyFilterButton filterStore={filterStore} size="middle" />
-                )}
-                <BaseActionButton
-                  color="danger"
-                  size="middle"
-                  disabled={
-                    filterStore.inputMode === "free-text"
-                      ? filterStore.freeTextQuery.trim() === "{}" ||
-                        filterStore.freeTextQuery.trim() === ""
-                      : filterStore.currentFilters.rules.length === 0
-                  }
-                  onClick={handleResetClick}
-                  icon={<ClearOutlined />}
-                  title={t("actions.reset")}
-                />
-                {props?.additionalButtons}
-              </>
+              <Button
+                disabled={!filterStore.isSearchEnabled}
+                loading={props.searchLoading}
+                onClick={handleSearchClick}
+                icon={<SearchOutlined />}
+                type="primary"
+              >
+                {t("actions.search")}
+              </Button>
             )}
-          </div>
-        </Flex>
-      )}
-    </div>
+            <div className={styles.buttons}>
+              {enableFreeTextMode && (
+                <label className={styles.modeSwitch}>
+                  <span>{t("query-builder.mode-free-text")}</span>
+                  <Switch
+                    size="small"
+                    checked={filterStore.inputMode === "free-text"}
+                    onChange={(checked) => handleInputModeChange(checked ? "free-text" : "builder")}
+                  />
+                </label>
+              )}
+              {!props.hideButtons && (
+                <>
+                  {props.showCopyFilterButton && (
+                    <QueryBuilderCopyFilterButton filterStore={filterStore} size="middle" />
+                  )}
+                  <BaseActionButton
+                    color="danger"
+                    size="middle"
+                    disabled={
+                      filterStore.inputMode === "free-text"
+                        ? filterStore.freeTextQuery.trim() === "{}" ||
+                          filterStore.freeTextQuery.trim() === ""
+                        : filterStore.currentFilters.rules.length === 0
+                    }
+                    onClick={handleResetClick}
+                    icon={<ClearOutlined />}
+                    title={t("actions.reset")}
+                  />
+                  {props?.additionalButtons}
+                </>
+              )}
+            </div>
+          </Flex>
+        )}
+      </div>
+    </Spin>
   );
 });

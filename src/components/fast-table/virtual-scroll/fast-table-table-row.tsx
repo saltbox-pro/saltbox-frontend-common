@@ -1,6 +1,6 @@
 import type { Row } from "@tanstack/react-table";
 import { toJS } from "mobx";
-import { Fragment, memo, useCallback, useEffect, useRef, type ReactElement } from "react";
+import { Fragment, memo, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 
 import { FAST_TABLE_EXPANDED_ROW_CLASS_NAME } from "saltbox-common/constants/dom-selectors";
 
@@ -12,7 +12,7 @@ import type {
 import { areFastTableRowPropsEqual } from "../utils/are-fast-table-row-props-equal";
 import { shouldPreventRowClick } from "../utils/should-prevent-row-click";
 
-import { renderFastTableTableCells } from "./fast-table-cells";
+import { hasCellActions, renderFastTableTableCells } from "./fast-table-cells";
 
 type FastTableTableRowProps<DataType> = {
   row: Row<DataType>;
@@ -57,6 +57,8 @@ function FastTableTableRowInner<DataType>({
 }: FastTableTableRowProps<DataType>) {
   const mainRowRef = useRef<HTMLTableRowElement | null>(null);
   const expandedRowRef = useRef<HTMLTableRowElement | null>(null);
+  const [hasFocus, setHasFocus] = useState(false);
+  const hasActions = row.getVisibleCells().some(hasCellActions);
 
   const setMainRowRef = useCallback(
     (node: HTMLTableRowElement | null) => {
@@ -90,7 +92,11 @@ function FastTableTableRowInner<DataType>({
         aria-current={isCurrent || undefined}
         ref={setMainRowRef}
         role={isClickable ? "button" : undefined}
-        tabIndex={isClickable ? 0 : undefined}
+        tabIndex={isClickable || hasActions ? 0 : undefined}
+        onFocus={hasActions ? () => setHasFocus(true) : undefined}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setHasFocus(false);
+        }}
         className={className}
         style={rowHeight !== undefined ? { height: rowHeight } : undefined}
         onMouseDown={(event) => {
@@ -131,6 +137,7 @@ function FastTableTableRowInner<DataType>({
       >
         {renderFastTableTableCells({
           row,
+          hasFocus,
           visibleColumnCount,
           actionLinkComponent,
           treeIndentSize,

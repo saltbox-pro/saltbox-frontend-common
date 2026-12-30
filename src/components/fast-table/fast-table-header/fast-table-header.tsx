@@ -9,7 +9,7 @@ import {
 } from "@ant-design/icons";
 import { flexRender, Header, SortDirection, Table } from "@tanstack/react-table";
 import { Tooltip } from "antd";
-import { type MouseEvent, type ReactNode, type TouchEvent, useState } from "react";
+import { memo, type MouseEvent, type ReactNode, type TouchEvent, useState } from "react";
 
 import { Dropdown } from "../../antd-wrappers/dropdown";
 import type { CellMeta } from "../types";
@@ -39,34 +39,28 @@ export type HeaderLocale = {
   moveColumnToEnd?: string;
 };
 
-type HeaderCellProps<DataType> = {
-  header: Header<DataType, unknown>;
-  locale: HeaderLocale;
-  visibleColumnCount: number;
-  isLastLeafColumn: boolean;
-  isResizingColumn: boolean;
-  onPrepareColumnResize?: () => void;
-  canMoveColumn?: (columnId: string, direction: ColumnMoveDirection) => boolean;
-  onMoveColumn?: (columnId: string, direction: ColumnMoveDirection) => void;
+type HeaderContentProps = Pick<
+  FastTableHeaderProps<unknown>,
+  "locale" | "canMoveColumn" | "onMoveColumn"
+> & {
+  columnId: string;
+  sortDirection: SortDirection | false;
+  nextSortOrder?: SortDirection | false;
+  children: ReactNode;
 };
 
-function FastTableHeaderCell<DataType>({
-  header,
+function HeaderContent({
+  columnId,
   locale,
-  visibleColumnCount,
-  isLastLeafColumn,
-  isResizingColumn,
-  onPrepareColumnResize,
+  sortDirection,
+  nextSortOrder,
   canMoveColumn,
   onMoveColumn,
-}: HeaderCellProps<DataType>) {
+  children,
+}: HeaderContentProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMenuTooltipOpen, setIsMenuTooltipOpen] = useState(false);
-  const canSort = header.column.getCanSort();
-  const canResize = header.column.getCanResize() && !isLastLeafColumn;
-  const headerContent = header.isPlaceholder
-    ? null
-    : flexRender(header.column.columnDef.header, header.getContext());
+  const canSort = nextSortOrder !== undefined;
 
   const handleMenuOpenChange = (open: boolean) => {
     setIsMenuOpen(open);
@@ -75,10 +69,8 @@ function FastTableHeaderCell<DataType>({
 
   const getSortTitle = () => {
     if (!canSort) return undefined;
-
-    const nextOrder = header.column.getNextSortingOrder();
-    if (nextOrder === "asc") return locale.sortAscending;
-    if (nextOrder === "desc") return locale.sortDescending;
+    if (nextSortOrder === "asc") return locale.sortAscending;
+    if (nextSortOrder === "desc") return locale.sortDescending;
     return locale.clearSort;
   };
 
@@ -87,29 +79,8 @@ function FastTableHeaderCell<DataType>({
     classNames: { root: "fast-table-sort-tooltip" },
   };
 
-  const getThClasses = () => {
-    const metaClassName =
-      (header.column.columnDef.meta as { thClassName?: string })?.thClassName ?? "";
-    const sortableClassName = canSort ? "fast-table-column-has-sorters" : "";
-    const sortedClassName = getSortedColumnClassName(
-      header.column.getIsSorted(),
-      visibleColumnCount
-    );
-    const resizingClassName = header.column.getIsResizing() ? "fast-table-column-resizing" : "";
-
-    return [
-      "fast-table-header-cell",
-      metaClassName,
-      sortableClassName,
-      sortedClassName,
-      resizingClassName,
-    ]
-      .filter(Boolean)
-      .join(" ");
-  };
-
   const getSortDirectionClass = (direction: SortDirection) => {
-    return header.column.getIsSorted() === direction ? "active" : "";
+    return sortDirection === direction ? "active" : "";
   };
 
   const buildMoveMenuItem = (
@@ -121,8 +92,8 @@ function FastTableHeaderCell<DataType>({
     key,
     icon,
     label,
-    disabled: !canMoveColumn?.(header.column.id, direction),
-    onClick: () => onMoveColumn?.(header.column.id, direction),
+    disabled: !canMoveColumn?.(columnId, direction),
+    onClick: () => onMoveColumn?.(columnId, direction),
   });
 
   const moveMenuItems = [
@@ -137,13 +108,9 @@ function FastTableHeaderCell<DataType>({
     buildMoveMenuItem("move-to-end", "end", locale.moveColumnToEnd, <VerticalLeftOutlined />),
   ];
 
-  const canShowMenu =
-    Boolean(onMoveColumn) &&
-    !header.isPlaceholder &&
-    header.column.getCanHide() &&
-    moveMenuItems.some((item) => !item.disabled);
+  const canShowMenu = Boolean(onMoveColumn) && moveMenuItems.some((item) => !item.disabled);
 
-  const titleNode = <span className="fast-table-header-title">{headerContent}</span>;
+  const titleNode = <span className="fast-table-header-title">{children}</span>;
 
   const sorterNode = (
     <span className="fast-table-sorter">
@@ -152,23 +119,8 @@ function FastTableHeaderCell<DataType>({
     </span>
   );
 
-  const headerInner = header.isPlaceholder ? null : (
-    <div
-      className="fast-table-header"
-      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
-      role={canSort ? "button" : undefined}
-      tabIndex={canSort ? 0 : undefined}
-      onKeyDown={
-        canSort
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                header.column.getToggleSortingHandler()?.(e);
-              }
-            }
-          : undefined
-      }
-    >
+  return (
+    <>
       {canSort ? <Tooltip {...sortTooltipProps}>{titleNode}</Tooltip> : titleNode}
 
       {canShowMenu && (
@@ -201,6 +153,85 @@ function FastTableHeaderCell<DataType>({
       )}
 
       {canSort && <Tooltip {...sortTooltipProps}>{sorterNode}</Tooltip>}
+    </>
+  );
+}
+
+// A custom header can read live table state, for example the page selection.
+const StaticHeaderContent = memo(HeaderContent);
+
+type HeaderCellProps<DataType> = Omit<
+  FastTableHeaderProps<DataType>,
+  "table" | "hasTrailingColumn"
+> & {
+  header: Header<DataType, unknown>;
+  visibleColumnCount: number;
+  isLastLeafColumn: boolean;
+  isResizingColumn: boolean;
+};
+
+function FastTableHeaderCell<DataType>({
+  header,
+  locale,
+  visibleColumnCount,
+  isLastLeafColumn,
+  isResizingColumn,
+  onPrepareColumnResize,
+  canMoveColumn,
+  onMoveColumn,
+}: HeaderCellProps<DataType>) {
+  const canSort = header.column.getCanSort();
+  const canResize = header.column.getCanResize() && !isLastLeafColumn;
+
+  const title = header.column.columnDef.header;
+  const sortDirection = header.column.getIsSorted();
+  const Content = typeof title === "string" ? StaticHeaderContent : HeaderContent;
+
+  const getThClasses = () => {
+    const metaClassName =
+      (header.column.columnDef.meta as { thClassName?: string })?.thClassName ?? "";
+    const sortableClassName = canSort ? "fast-table-column-has-sorters" : "";
+    const sortedClassName = getSortedColumnClassName(sortDirection, visibleColumnCount);
+    const resizingClassName = header.column.getIsResizing() ? "fast-table-column-resizing" : "";
+
+    return [
+      "fast-table-header-cell",
+      metaClassName,
+      sortableClassName,
+      sortedClassName,
+      resizingClassName,
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
+
+  const headerInner = header.isPlaceholder ? null : (
+    <div
+      className="fast-table-header"
+      onClick={canSort ? header.column.getToggleSortingHandler() : undefined}
+      role={canSort ? "button" : undefined}
+      tabIndex={canSort ? 0 : undefined}
+      onKeyDown={
+        canSort
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                header.column.getToggleSortingHandler()?.(e);
+              }
+            }
+          : undefined
+      }
+    >
+      <Content
+        columnId={header.column.id}
+        locale={locale}
+        sortDirection={sortDirection}
+        nextSortOrder={canSort ? header.column.getNextSortingOrder() : undefined}
+        canMoveColumn={canMoveColumn}
+        onMoveColumn={header.column.getCanHide() ? onMoveColumn : undefined}
+      >
+        {flexRender(title, header.getContext())}
+      </Content>
     </div>
   );
 

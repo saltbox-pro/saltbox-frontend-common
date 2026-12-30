@@ -7,6 +7,18 @@
   visibility: hidden;
   opacity: 0;
   transition:
-    visibility 0s,
+    visibility 0.15s,
     opacity 0.15s ease-in-out;
+}
+
+:global(tr:focus-visible) .actions,
+:global(tr:has(:focus-visible)) .actions {
+  visibility: visible;
+  opacity: 1;
+}
+
+.placeholder {
+  flex: none;
+  width: var(--fast-table-action-size, 24px);
+  height: var(--fast-table-action-size, 24px);
 }

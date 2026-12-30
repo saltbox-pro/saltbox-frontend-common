@@ -14,6 +14,23 @@ type ToolbarOptions<T> = Omit<FastTableToolbarModel, "columnSettings" | "refresh
   isLoading?: boolean;
 };
 
+function useStableColumnSettingsItems<T>(columns: Column<T, unknown>[]) {
+  // TanStack can change visibility without replacing columns, or replace them for a cell update.
+  const items = buildColumnSettingsItems(columns);
+  const previous = useRef(items);
+  const cached = previous.current;
+  if (
+    cached.length !== items.length ||
+    items.some(({ id, label, visible }, index) => {
+      const item = cached[index];
+      return id !== item.id || label !== item.label || visible !== item.visible;
+    })
+  ) {
+    previous.current = items;
+  }
+  return previous.current;
+}
+
 export function usePublishFastTableToolbar<T>({
   columns,
   onApply,
@@ -25,10 +42,8 @@ export function usePublishFastTableToolbar<T>({
   onResetColumnWidths,
   selection,
 }: ToolbarOptions<T>) {
-  const columnSettings = useMemo(
-    () => ({ items: buildColumnSettingsItems(columns), onApply }),
-    [columns, onApply]
-  );
+  const items = useStableColumnSettingsItems(columns);
+  const columnSettings = useMemo(() => ({ items, onApply }), [items, onApply]);
   const { canMoveColumn, moveColumn } = useColumnMove(columnSettings);
   const model = useMemo<FastTableToolbarModel>(
     () => ({

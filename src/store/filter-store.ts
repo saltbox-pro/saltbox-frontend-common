@@ -48,6 +48,8 @@ export class FilterStore {
 
   @computed
   get activeFiltersCount(): number {
+    if (this.searchFilters.rules.length === 0) return 0;
+
     return this.getRulesCount(omitEmptyFilterRules(this.searchFilters, toJS(this.filterSchema)));
   }
 
@@ -311,6 +313,14 @@ export class FilterStore {
   }
 
   private buildMongoDBQuery(filters: RuleGroupType, cache: MongoQueryCache): object {
+    if (filters.rules.length === 0) {
+      if (cache.key !== "") {
+        cache.key = "";
+        cache.value = {};
+      }
+      return cache.value;
+    }
+
     const currentQueryString = formatQuery(filters, "json_without_ids");
     const fields = toJS(this.filterSchema);
     const schemaKey = fields.length > 0 ? JSON.stringify(fields) : "";

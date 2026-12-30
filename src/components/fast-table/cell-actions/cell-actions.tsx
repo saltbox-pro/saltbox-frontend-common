@@ -9,6 +9,7 @@ import type { CellAction, CellActionLinkComponent } from "../types";
 import styles from "./cell-actions.module.css";
 
 export type CellActionsProps<T> = {
+  active: boolean;
   value: unknown;
   row: T;
   showCopy?: boolean;
@@ -19,6 +20,7 @@ export type CellActionsProps<T> = {
 };
 
 function CellActionsInner<T>({
+  active,
   value,
   row,
   showCopy,
@@ -39,12 +41,19 @@ function CellActionsInner<T>({
     return null;
   }
 
+  const copyButton = active ? (
+    <CopyToClipboardButton text={resolvedCopyValue} />
+  ) : (
+    <span className={styles.placeholder} />
+  );
+
   return (
     <span className={`${styles.actions} cell-actions`}>
-      {hasCopy && (renderCopy ?? <CopyToClipboardButton text={resolvedCopyValue} />)}
+      {hasCopy && (renderCopy ?? copyButton)}
       {visibleActions.map((action, index) => (
         <CellActionButton
           key={index}
+          active={active}
           action={action}
           value={value}
           row={row}
@@ -58,22 +67,27 @@ function CellActionsInner<T>({
 export const CellActions = observer(CellActionsInner) as typeof CellActionsInner;
 
 const CellActionButton = observer(function CellActionButton<T>({
+  active,
   action,
   value,
   row,
   linkComponent: LinkComponent,
 }: {
+  active: boolean;
   action: CellAction<T>;
   value: unknown;
   row: T;
   linkComponent?: CellActionLinkComponent;
 }) {
+  const presentation = action.getPresentation?.(value, row);
+  const buttonProps = presentation?.buttonProps ?? action.buttonProps;
+  // Custom button props can change the size, so keep the actual button for layout.
+  if (!active && !buttonProps) return <span className={styles.placeholder} />;
+
   const isDisabled = action.disabled?.(value, row) ?? false;
   const href = action.getHref?.(value, row);
-  const presentation = action.getPresentation?.(value, row);
   const title = presentation?.title ?? action.title;
   const icon = presentation?.icon ?? action.icon;
-  const buttonProps = presentation?.buttonProps ?? action.buttonProps;
 
   if (href) {
     return (

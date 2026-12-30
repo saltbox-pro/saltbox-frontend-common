@@ -1,5 +1,5 @@
 import type { Cell, Row } from "@tanstack/react-table";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { CellActions } from "../cell-actions/cell-actions";
 import {
@@ -19,13 +19,20 @@ const TREE_SERVICE_COLUMN_IDS = new Set([
   FAST_TABLE_SELECT_COLUMN_ID,
 ]);
 
+export function hasCellActions<DataType>(cell: Cell<DataType, unknown>) {
+  const meta = cell.column.columnDef.meta as CellMeta<DataType> | undefined;
+  return Boolean(meta?.showCopy || meta?.renderCopy || meta?.actions?.length);
+}
+
 function renderFastTableCellContent<DataType>({
   row,
   cell,
+  actionsActive,
   actionLinkComponent,
 }: {
   row: Row<DataType>;
   cell: Cell<DataType, unknown>;
+  actionsActive?: boolean;
   actionLinkComponent?: CellActionLinkComponent;
 }) {
   const meta = cell.column.columnDef.meta as CellMeta<DataType> | undefined;
@@ -42,8 +49,9 @@ function renderFastTableCellContent<DataType>({
       >
         <FastTableCellValue cell={cell} />
       </span>
-      {(meta?.showCopy || meta?.renderCopy || (meta?.actions?.length ?? 0) > 0) && (
+      {meta && actionsActive !== undefined && (
         <CellActions
+          active={actionsActive}
           value={cell.getValue()}
           row={row.original}
           showCopy={meta.showCopy}
@@ -95,49 +103,74 @@ function withTreeDepthPadding(
   };
 }
 
-export function renderFastTableTableCells<DataType>({
-  row,
-  visibleColumnCount,
-  actionLinkComponent,
-  treeIndentSize = 0,
-  showInlineTreeExpander = false,
-  lastChildByParent,
-}: {
-  row: Row<DataType>;
+type TableCellsProps = {
+  hasFocus: boolean;
   visibleColumnCount: number;
   actionLinkComponent?: CellActionLinkComponent;
   treeIndentSize?: number;
   showInlineTreeExpander?: boolean;
   lastChildByParent?: ReadonlyMap<string, string>;
-}) {
-  const cells = row.getVisibleCells();
-  const treeIndentColumnIndex = getTreeIndentColumnIndex(cells);
+};
 
-  return cells.map((cell, index) => {
-    const meta = cell.column.columnDef.meta as CellMeta<DataType> | undefined;
-    const baseStyle = getColumnCellStyle(meta);
-    const isTreeIndentColumn = treeIndentSize > 0 && index === treeIndentColumnIndex;
-    const depthPadding = isTreeIndentColumn && row.depth > 0 ? row.depth * treeIndentSize : 0;
-    const isInlineTreeCell = showInlineTreeExpander && isTreeIndentColumn;
-    const drawLines = isInlineTreeCell && lastChildByParent !== undefined;
-    const content = renderFastTableCellContent({ row, cell, actionLinkComponent });
-
-    return (
-      <td
-        key={cell.id}
-        data-tree-lines={drawLines ? "" : undefined}
-        className={getFastTableCellClassName(cell, meta, visibleColumnCount)}
-        style={depthPadding > 0 ? withTreeDepthPadding(baseStyle, depthPadding) : baseStyle}
-      >
-        {drawLines && (
-          <FastTableTreeLines
-            row={row}
-            indentSize={treeIndentSize}
-            lastChildByParent={lastChildByParent}
-          />
-        )}
-        {isInlineTreeCell ? wrapWithInlineTreeExpander(row, content) : content}
-      </td>
-    );
+function FastTableCell<DataType>({
+  cell,
+  hasFocus,
+  visibleColumnCount,
+  actionLinkComponent,
+  treeIndentSize = 0,
+  showInlineTreeExpander,
+  lastChildByParent,
+}: TableCellsProps & { cell: Cell<DataType, unknown> }) {
+  const [hovered, setHovered] = useState(false);
+  const { row } = cell;
+  const meta = cell.column.columnDef.meta as CellMeta<DataType> | undefined;
+  const baseStyle = getColumnCellStyle(meta);
+  const depthPadding = row.depth * treeIndentSize;
+  const drawLines = showInlineTreeExpander && lastChildByParent !== undefined;
+  const interactive = hasCellActions(cell);
+  const content = renderFastTableCellContent({
+    row,
+    cell,
+    actionsActive: interactive ? hasFocus || hovered : undefined,
+    actionLinkComponent,
   });
+
+  return (
+    <td
+      onMouseEnter={interactive ? () => setHovered(true) : undefined}
+      onMouseLeave={interactive ? () => setHovered(false) : undefined}
+      data-tree-lines={drawLines ? "" : undefined}
+      className={getFastTableCellClassName(cell, meta, visibleColumnCount)}
+      style={depthPadding > 0 ? withTreeDepthPadding(baseStyle, depthPadding) : baseStyle}
+    >
+      {drawLines && (
+        <FastTableTreeLines
+          row={row}
+          indentSize={treeIndentSize}
+          lastChildByParent={lastChildByParent}
+        />
+      )}
+      {showInlineTreeExpander ? wrapWithInlineTreeExpander(row, content) : content}
+    </td>
+  );
+}
+
+export function renderFastTableTableCells<DataType>({
+  row,
+  treeIndentSize = 0,
+  showInlineTreeExpander,
+  ...props
+}: TableCellsProps & { row: Row<DataType> }) {
+  const cells = row.getVisibleCells();
+  const treeIndentColumnIndex = treeIndentSize > 0 ? getTreeIndentColumnIndex(cells) : -1;
+
+  return cells.map((cell, index) => (
+    <FastTableCell
+      key={cell.id}
+      cell={cell}
+      treeIndentSize={index === treeIndentColumnIndex ? treeIndentSize : 0}
+      showInlineTreeExpander={index === treeIndentColumnIndex && showInlineTreeExpander}
+      {...props}
+    />
+  ));
 }
